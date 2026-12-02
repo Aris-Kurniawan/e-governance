@@ -75,3 +75,7 @@ backend/logs/
 
 #model indobert
 backend/app/dataset/severity/models/indobert/model.safetensors
+
+# Remotion Video Project
+my-video/
+
