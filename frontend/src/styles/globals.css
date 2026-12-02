@@ -32,31 +32,71 @@
   }
 
   .dark {
-    --background: 220 43% 11%;
-    --foreground: 210 40% 98%;
-    --card: 220 43% 11%;
-    --card-foreground: 210 40% 98%;
-    --popover: 220 43% 11%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 69% 23%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 216 29% 97%;
-    --secondary-foreground: 220 43% 11%;
-    --muted: 216 18% 34%;
-    --muted-foreground: 219 14% 60%;
-    --accent: 210 47% 88%;
-    --accent-foreground: 210 69% 23%;
-    --destructive: 0 70% 35%;
+    --background: 220 13% 5%; /* #0B0C0E */
+    --foreground: 220 14% 96%; /* #F3F4F6 */
+    --card: 216 12% 9%; /* #141619 */
+    --card-foreground: 220 14% 96%;
+    --popover: 216 12% 9%;
+    --popover-foreground: 220 14% 96%;
+    --primary: 220 79% 52%; /* #2264E6 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 11% 13%; /* #1D2024 */
+    --secondary-foreground: 220 14% 96%;
+    --muted: 214 11% 13%;
+    --muted-foreground: 218 8% 57%; /* #8A909B */
+    --accent: 214 11% 13%;
+    --accent-foreground: 220 14% 96%;
+    --destructive: 350 75% 42%;
     --destructive-foreground: 0 0% 100%;
-    --border: 218 17% 91%;
-    --input: 218 17% 91%;
-    --ring: 210 47% 88%;
-    --chart-1: 210 69% 23%;
-    --chart-2: 0 70% 35%;
-    --chart-3: 23 83% 31%;
-    --chart-4: 219 14% 60%;
-    --chart-5: 48 97% 77%;
+    --border: 216 11% 17%; /* #272B31 */
+    --input: 219 10% 42%; /* #606775 */
+    --ring: 217 91% 60%;
+    --chart-1: 218 89% 66%;
+    --chart-2: 348 72% 74%;
+    --chart-3: 41 74% 66%;
+    --chart-4: 218 8% 57%;
+    --chart-5: 151 50% 65%;
   }
+
+  /* ── SIMAKIS Dinas Bento Tokens (Light Default & Neutral Graphite Dark) ── */
+  :root {
+    --dinas-canvas: #DCE5F0;
+    --dinas-surface: #FFFFFF;
+    --dinas-elevated: #F8FAFC;
+    --dinas-overlay: #FFFFFF;
+    --dinas-hero: #0B3052;
+    --dinas-hero-border: #0B3052;
+    --dinas-border: #CBD5E1;
+    --dinas-border-subtle: #E2E8F0;
+    --dinas-border-input: #64748B;
+    --dinas-text: #0F172A;
+    --dinas-text-secondary: #475569;
+    --dinas-text-muted: #64748B;
+    --dinas-accent: #0B3052;
+  }
+
+  .dark {
+    --dinas-canvas: #0B0C0E;
+    --dinas-surface: #141619;
+    --dinas-elevated: #1D2024;
+    --dinas-overlay: #262A30;
+    --dinas-hero: #102A4C;
+    --dinas-hero-border: #26436B;
+    --dinas-border: #272B31;
+    --dinas-border-subtle: #1D2024;
+    --dinas-border-input: #606775;
+    --dinas-text: #F3F4F6;
+    --dinas-text-secondary: #B4B9C2;
+    --dinas-text-muted: #8A909B;
+    --dinas-accent: #2264E6;
+  }
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(92%) saturate(65%);
+}
+.dark .leaflet-container {
+  background: #141619;
 }
 
 @layer base {

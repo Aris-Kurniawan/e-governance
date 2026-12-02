@@ -19,7 +19,6 @@ import {
   School,
   Ticket,
   BadgeCheck,
-  ChevronDown,
   CloudUpload,
   CheckSquare,
   LayoutGrid,
@@ -34,6 +33,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog"
 import { useFetch } from "@/hooks/useFetch"
+import { useDinasTheme } from "@/hooks/useDinasTheme"
+import { Moon, Sun } from "lucide-react"
 import { listKlaster } from "@/lib/api/klaster"
 import { listSekolah } from "@/lib/api/sekolah"
 import type { KlasterListItem, SekolahList } from "@/lib/api/types"
@@ -62,6 +63,7 @@ export default function DinasLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, roleLabel, logout } = useAuth()
+  const { isDark, toggleTheme } = useDinasTheme(true)
 
   // Data profil dinamis dari user terautentikasi (DBG-013)
   const namaPetugas = user?.nama || "Petugas Dinas"
@@ -294,7 +296,7 @@ export default function DinasLayout() {
     navigate(notif.link)
   }
 
-  const navItems = [
+  const mainNavItems = [
     {
       to: "/dinas/dashboard",
       label: "Overview",
@@ -316,135 +318,146 @@ export default function DinasLayout() {
       active: location.pathname.startsWith("/dinas/status") || location.pathname.startsWith("/dinas/tindak-lanjut"),
       roles: ["admin", "verifikator_dinas", "kepala_dinas"],
     },
-    {
-      to: "/dinas/log-audit",
-      label: "Log Audit",
-      icon: ShieldCheck,
-      active: location.pathname.startsWith("/dinas/log-audit"),
-      roles: ["admin", "kepala_dinas"],
-    },
+  ].filter((item) => item.roles.includes(user?.role ?? ""))
+
+  const adminNavItems = [
     {
       to: "/dinas/ingest",
-      label: "Ingest Data CSV",
+      label: "Ingest CSV Dapodik",
       icon: CloudUpload,
       active: location.pathname.startsWith("/dinas/ingest"),
       roles: ["admin", "verifikator_dinas"],
     },
     {
       to: "/dinas/sistem",
-      label: "Sistem & Akun",
+      label: "Sistem, AI & Audit",
       icon: Settings,
-      active: location.pathname.startsWith("/dinas/sistem"),
+      active: location.pathname.startsWith("/dinas/sistem") || location.pathname.startsWith("/dinas/log-audit"),
       roles: ["admin"],
+    },
+    {
+      to: "/dinas/log-audit",
+      label: "Log Audit PDP",
+      icon: ShieldCheck,
+      active: location.pathname.startsWith("/dinas/log-audit"),
+      roles: ["kepala_dinas"],
     },
   ].filter((item) => item.roles.includes(user?.role ?? ""))
 
+  const renderNavLink = (item: (typeof mainNavItems)[number]) => {
+    const Icon = item.icon
+    return (
+      <Link
+        key={item.to}
+        to={item.to}
+        className={`group flex items-center gap-2.5 h-[44px] px-3.5 rounded-[12px] text-xs transition-all ${
+          item.active
+            ? "bg-[#0B3052] text-white font-bold shadow-xs dark:bg-[#2264E6]"
+            : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#B4B9C2] dark:hover:bg-[#1D2024] dark:hover:text-[#F3F4F6]"
+        }`}
+      >
+        <Icon
+          className={`h-4 w-4 shrink-0 transition-colors ${
+            item.active ? "text-white" : "text-slate-500 group-hover:text-slate-900 dark:text-[#8A909B] dark:group-hover:text-[#F3F4F6]"
+          }`}
+        />
+        <span className="truncate">{item.label}</span>
+      </Link>
+    )
+  }
+
   // Render Sidebar Content (Dipakai baik di desktop aside maupun mobile drawer)
   const renderSidebarContent = () => (
-    <div className="flex flex-col justify-between h-full select-none">
-      <div className="overflow-y-auto flex-1">
+    <div className="flex flex-col justify-between h-full p-4 select-none">
+      <div className="overflow-y-auto flex-1 space-y-5">
         {/* Brand Header */}
-        <div className="px-5 pt-6 pb-2">
-          <Link to="/dinas/dashboard" className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center p-1 shadow-2xs shrink-0 overflow-hidden">
-              <img
-                src="/logo-simakis-icon.png"
-                alt="Logo SIMAKIS"
-                className="h-full w-full object-contain rounded-full"
-                onError={(e) => {
-                  e.currentTarget.src = "/logo-simakis.png"
-                }}
-              />
-            </div>
-            <span className="font-extrabold text-[#0B3052] text-lg tracking-tight">SIMAKIS</span>
-          </Link>
-        </div>
-
-        {/* Instansi Dropdown Selector */}
-        <div className="px-4 py-2">
-          <div className="p-2.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex items-center justify-between cursor-pointer hover:bg-slate-100/70 transition-colors">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-7 w-7 rounded-full bg-slate-200/90 flex items-center justify-center font-bold text-xs text-[#0B3052] shrink-0">
-                L
-              </div>
-              <div className="leading-tight truncate">
-                <span className="font-bold text-xs text-slate-800 block truncate">Dinas Dikbud</span>
-                <span className="text-[10px] text-slate-400 block truncate">Kab. Lamongan</span>
-              </div>
-            </div>
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-1" />
+        <Link to="/dinas/dashboard" className="flex items-center gap-3 px-1 pt-1">
+          <div className="h-[38px] w-[38px] rounded-[12px] bg-[#0B3052] dark:bg-[#2264E6] text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs">
+            S
           </div>
-        </div>
+          <div className="leading-tight min-w-0">
+            <span className="font-extrabold text-[#0B3052] dark:text-[#F3F4F6] text-base tracking-tight block">
+              SIMAKIS
+            </span>
+            <span className="text-[10px] text-slate-500 dark:text-[#8A909B] block truncate">
+              Dinas Dikbud Lamongan
+            </span>
+          </div>
+        </Link>
 
-        {/* Nav Menu */}
-        <div className="px-3 py-2 space-y-1">
-          <p className="px-3 pt-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            MENU UTAMA
-          </p>
+        {/* Nav Groups */}
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8A909B]">
+              MENU UTAMA
+            </p>
+            <div className="space-y-1">{mainNavItems.map(renderNavLink)}</div>
+          </div>
 
-          {navItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${item.active
-                  ? "bg-[#EBF3FC] text-[#0B3052] shadow-2xs font-bold"
-                  : "text-slate-600 hover:bg-blue-50/60 hover:text-[#0B3052]"
-                  }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon className={`h-4 w-4 shrink-0 transition-colors ${item.active ? "text-blue-600" : "text-blue-500/75 group-hover:text-blue-600"}`} />
-                  <span>{item.label}</span>
-                </div>
-              </Link>
-            )
-          })}
+          {adminNavItems.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8A909B]">
+                SISTEM &amp; ADMIN
+              </p>
+              <div className="space-y-1">{adminNavItems.map(renderNavLink)}</div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Bottom Area: Pengaturan & User Profile */}
-      <div className="space-y-3 pt-2 shrink-0">
-        {/* Tombol Pengaturan */}
-        <button
-          type="button"
-          onClick={() => setIsProfileModalOpen(true)}
-          className="flex items-center gap-2.5 px-3.5 py-2 mx-3.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer w-[calc(100%-1.75rem)]"
-        >
-          <Settings className="h-4 w-4 text-blue-500/75" />
-          <span>Pengaturan</span>
-        </button>
-
-        {/* User Profile Footer */}
-        <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between bg-white">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="h-8 w-8 rounded-full bg-[#0B3052] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-              {inisialPetugas || "MA"}
-            </div>
-            <div className="leading-tight truncate">
-              <span className="font-bold text-xs text-slate-800 block truncate">{namaPetugas}</span>
-              <span className="text-[10px] text-slate-400 block truncate">{jabatanPetugas}</span>
-            </div>
-          </div>
+      {/* Bottom Area: User Profile Card */}
+      <div className="pt-3 border-t border-slate-200 dark:border-[#272B31] shrink-0">
+        <div className="rounded-[14px] bg-slate-50 border border-slate-200 dark:bg-[#1D2024] dark:border-[#272B31] p-2.5 flex items-center justify-between gap-2">
           <button
-            onClick={() => {
-              logout()
-              navigate("/dinas/login")
-            }}
-            title="Keluar dari Akun"
-            className="h-7 w-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer ml-1 shrink-0"
+            type="button"
+            onClick={() => setIsProfileModalOpen(true)}
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer flex-1"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <div className="h-9 w-9 rounded-full bg-[#0B3052] dark:bg-[#2264E6] text-white flex items-center justify-center font-bold text-xs shrink-0">
+              {inisialPetugas || "AP"}
+            </div>
+            <div className="leading-tight min-w-0">
+              <span className="font-bold text-xs text-slate-900 dark:text-[#F3F4F6] block truncate">
+                {namaPetugas}
+              </span>
+              <span className="text-[11px] font-medium text-slate-600 dark:text-[#B4B9C2] block truncate">
+                {jabatanPetugas}
+              </span>
+              <span className="text-[10px] font-semibold text-[#047857] dark:text-[#7AD3A8] block truncate">
+                ● Online · Dikbud
+              </span>
+            </div>
           </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsProfileModalOpen(true)}
+              title="Profil & Pengaturan Akun"
+              className="h-7 w-7 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 dark:text-[#8A909B] dark:hover:text-[#F3F4F6] dark:hover:bg-[#262A30] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                logout()
+                navigate("/dinas/login")
+              }}
+              title="Keluar dari Akun"
+              className="h-7 w-7 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:text-[#8A909B] dark:hover:text-[#EE8E9D] dark:hover:bg-[#2B1519] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
   )
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#F8FAFC]">
-      {/* ── Desktop Left Sidebar (Static width 240px, Fixed Viewport) ── */}
-      <aside className="hidden md:flex w-60 shrink-0 bg-white border-r border-slate-200/80 flex-col justify-between h-full z-30">
+    <div className="flex h-screen w-full overflow-hidden bg-[#DCE5F0] dark:bg-[#0B0C0E] p-0 md:p-4 md:gap-4 transition-colors">
+      {/* ── Desktop Left Bento Sidebar (262px) ── */}
+      <aside className="hidden md:flex w-[262px] shrink-0 rounded-[20px] bg-white border border-[#CBD5E1] dark:bg-[#141619] dark:border-[#272B31] flex-col justify-between h-full z-30 transition-colors">
         {renderSidebarContent()}
       </aside>
 
@@ -456,7 +469,7 @@ export default function DinasLayout() {
         >
           <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" />
           <div
-            className="absolute left-0 top-0 h-full w-[80vw] max-w-xs bg-white shadow-2xl flex flex-col z-50 animate-in slide-in-from-left duration-200"
+            className="absolute left-0 top-0 h-full w-[82vw] max-w-xs bg-white dark:bg-[#141619] border-r border-slate-200 dark:border-[#272B31] shadow-2xl flex flex-col z-50 animate-in slide-in-from-left duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarContent()}
@@ -467,29 +480,22 @@ export default function DinasLayout() {
       {/* ── Right Content Area ── */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Navbar */}
-        <header className="h-14 shrink-0 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between z-20">
-          <div className="flex items-center gap-3 flex-1 max-w-2xl">
+        <header className="h-14 shrink-0 px-4 md:px-1 flex items-center justify-between gap-3 z-20">
+          <div className="flex items-center gap-3 flex-1 max-w-xl">
             {/* Hamburger Button (Mobile Only) */}
             <button
               type="button"
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="md:hidden h-9 w-9 flex items-center justify-center rounded-full bg-white border border-[#CBD5E1] text-slate-700 dark:bg-[#141619] dark:border-[#272B31] dark:text-[#F3F4F6]"
               aria-label="Buka menu"
             >
               <Menu className="h-4 w-4" />
             </button>
 
-            {/* Badge SPBE Terintegrasi */}
-            <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold shrink-0">
-              <span className="rounded bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 border border-slate-200 tracking-wider">
-                SPBE TERINTEGRASI
-              </span>
-            </div>
-
             {/* Global Search Input with Functional Flyout */}
             <div className="relative w-full max-w-md" ref={searchContainerRef}>
               <form onSubmit={handleSearchSubmit} className="relative w-full">
-                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="h-4 w-4 text-slate-400 dark:text-[#8A909B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -501,7 +507,7 @@ export default function DinasLayout() {
                     if (searchQuery.trim()) setIsSearchOpen(true)
                   }}
                   placeholder="Cari NPSN, nama sekolah, nomor tiket validasi..."
-                  className="w-full h-8 pl-8 pr-8 text-xs bg-slate-50 border border-slate-200/80 rounded-lg placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#0B3052] focus:bg-white transition-all"
+                  className="w-full h-[38px] pl-10 pr-8 text-xs bg-white border border-[#CBD5E1] rounded-full text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#64748B] dark:bg-[#141619] dark:border-[#272B31] dark:text-[#F3F4F6] dark:placeholder:text-[#8A909B] dark:focus:border-[#606775] transition-all"
                 />
                 {searchQuery && (
                   <button
@@ -652,11 +658,21 @@ export default function DinasLayout() {
           </div>
 
           {/* Right Status Controls */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Hash & Version indicator */}
-            <div className="hidden lg:flex items-center gap-2 font-mono text-[11px] text-slate-500">
-
-            </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Dark / Light Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? "Aktifkan Mode Terang" : "Aktifkan Mode Gelap"}
+              className="inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-full bg-white border border-[#CBD5E1] text-[11px] font-bold text-slate-800 hover:bg-slate-50 dark:bg-[#141619] dark:border-[#272B31] dark:text-[#F3F4F6] dark:hover:bg-[#1D2024] transition-colors cursor-pointer"
+            >
+              {isDark ? (
+                <Sun className="h-3.5 w-3.5 text-[#E9C06B]" />
+              ) : (
+                <Moon className="h-3.5 w-3.5 text-[#0B3052]" />
+              )}
+              <span className="hidden sm:inline">{isDark ? "Light Mode" : "Dark Mode"}</span>
+            </button>
 
             {/* Notification Bell with Dropdown */}
             <div className="relative" ref={notifContainerRef}>
@@ -664,10 +680,11 @@ export default function DinasLayout() {
                 type="button"
                 onClick={() => setIsNotifOpen((prev) => !prev)}
                 title="Notifikasi & Pembaruan Sistem"
-                className={`relative h-8 w-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${isNotifOpen
-                  ? "bg-blue-50 border-blue-300 text-[#0B3052]"
-                  : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                  }`}
+                className={`relative h-[38px] w-[38px] rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                  isNotifOpen
+                    ? "bg-[#EBF3FC] border-[#2563EB] text-[#0B3052] dark:bg-[#1D2024] dark:border-[#3B7AF0] dark:text-[#F3F4F6]"
+                    : "bg-white border-[#CBD5E1] text-slate-800 hover:bg-slate-50 dark:bg-[#141619] dark:border-[#272B31] dark:text-[#F3F4F6] dark:hover:bg-[#1D2024]"
+                }`}
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
@@ -781,12 +798,10 @@ export default function DinasLayout() {
                   setIsSearchOpen(false)
                 }}
                 title="Menu Akun Verifikator"
-                className={`relative h-8 w-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${isAccountOpen
-                  ? "bg-[#0B3052] text-white border-[#0B3052] shadow-xs"
-                  : "bg-[#0B3052] text-white border-transparent hover:opacity-90"
-                  }`}
+                className="hidden lg:inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-full bg-white border border-[#CBD5E1] text-[11px] font-bold text-[#0B3052] hover:bg-slate-50 dark:bg-[#141619] dark:border-[#272B31] dark:text-[#F3F4F6] dark:hover:bg-[#1D2024] transition-colors cursor-pointer"
               >
-                <span className="font-bold text-xs">{inisialPetugas}</span>
+                <ShieldCheck className="h-3.5 w-3.5 text-[#0B3052] dark:text-[#5B93F5]" />
+                <span>Kab. Lamongan · TA 2026</span>
               </button>
 
               {/* Account Flyout Dropdown */}
@@ -906,7 +921,7 @@ export default function DinasLayout() {
         </header>
 
         {/* Sub-view Outlet (Scroll mandiri, menu sidebar dan topbar tetap diam) */}
-        <main className="flex-1 min-h-0 p-6 sm:p-8 overflow-y-auto overflow-x-hidden">
+        <main className="flex-1 min-h-0 px-4 py-4 md:px-2 md:py-4 overflow-y-auto overflow-x-hidden">
           <Outlet />
         </main>
       </div>

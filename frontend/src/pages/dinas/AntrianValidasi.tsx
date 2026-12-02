@@ -13,7 +13,9 @@ import {
   Layers,
   FileCheck,
   RotateCcw,
+  Zap,
 } from "@/components/ui/iconify-icons"
+import { BentoCard, StatusPill, TrackModeTabs } from "@/components/dinas/BentoPrimitives"
 import {
   Dialog,
   DialogContent,
@@ -482,38 +484,15 @@ export default function AntrianValidasi() {
       </div>
 
       {/* ── Switcher Track: Track Klaster Issue vs Track Issue Mandiri ── */}
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => handleSwitchTrack("klaster")}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            modeTrack === "klaster"
-              ? "bg-[#0B3052] text-white shadow-2xs"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          <Layers className={`h-3.5 w-3.5 ${modeTrack === "klaster" ? "text-white" : "text-slate-500"}`} />
-          <span>Track Klaster Issue</span>
-          <span className="rounded bg-slate-900 text-white text-[10px] font-bold px-1.5 py-0.5 leading-none">
-            {daftarKlaster.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleSwitchTrack("mandiri")}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            modeTrack === "mandiri"
-              ? "bg-[#0B3052] text-white shadow-2xs"
-              : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          <FileText className={`h-3.5 w-3.5 ${modeTrack === "mandiri" ? "text-white" : "text-slate-500"}`} />
-          <span>Track Issue Mandiri</span>
-          <span className="rounded bg-slate-900 text-white text-[10px] font-bold px-1.5 py-0.5 leading-none">
-            {daftarMandiri.length}
-          </span>
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TrackModeTabs
+          mode={modeTrack}
+          onChange={handleSwitchTrack}
+          klasterCount={daftarKlaster.length}
+          mandiriCount={daftarMandiri.length}
+          klasterIcon={<Layers className="h-3.5 w-3.5" />}
+          mandiriIcon={<Zap className="h-3.5 w-3.5" />}
+        />
 
         {urlSearch && (
           <button
@@ -525,7 +504,7 @@ export default function AntrianValidasi() {
                 return next
               })
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-[#152238] border border-blue-200 dark:border-[#233A5E] text-blue-800 dark:text-[#8AB4F8] text-xs font-semibold hover:bg-blue-100 dark:hover:bg-[#1B2C47] cursor-pointer"
           >
             <span>Pencarian: {urlSearch}</span>
             <span className="font-bold">×</span>
@@ -536,17 +515,17 @@ export default function AntrianValidasi() {
       {/* Feedback banner */}
       {decisionFeedback && (
         <div
-          className={`rounded-xl border p-4 text-xs font-semibold shadow-xs flex items-center justify-between ${
+          className={`rounded-[16px] border p-4 text-xs font-semibold flex items-center justify-between ${
             decisionFeedback.tipe === "gagal"
-              ? "border-rose-300 bg-rose-50 text-rose-900"
-              : "border-emerald-300 bg-emerald-50 text-emerald-900"
+              ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-[#4B2229] dark:bg-[#2B1519] dark:text-[#EE8E9D]"
+              : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-[#1F4233] dark:bg-[#12261E] dark:text-[#7AD3A8]"
           }`}
         >
           <div className="flex items-center gap-2">
             {decisionFeedback.tipe === "gagal" ? (
-              <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+              <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-[#EE8E9D] shrink-0" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-[#7AD3A8] shrink-0" />
             )}
             <span>{decisionFeedback.pesan}</span>
           </div>
@@ -565,27 +544,25 @@ export default function AntrianValidasi() {
       {modeTrack === "klaster" && (
         <>
           {!selectedKlaster ? (
-            <div className="flex items-center justify-center px-6 py-24 text-center rounded-2xl border border-slate-200/90 bg-white">
+            <BentoCard className="flex items-center justify-center px-6 py-24 text-center">
               <div className="space-y-2">
-                <p className="text-lg font-extrabold text-slate-900">
+                <p className="text-lg font-extrabold text-slate-900 dark:text-[#F3F4F6]">
                   Belum ada klaster untuk divalidasi
                 </p>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-slate-600 dark:text-[#B4B9C2]">
                   Antrean verifikasi terisi setelah laporan warga dikelompokkan oleh pipeline AI.
                 </p>
               </div>
-            </div>
+            </BentoCard>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-12 items-start">
+            <div className="grid gap-5 lg:grid-cols-12 items-start">
               {/* SISI KIRI (5 Cols): ANTREAN PRIORITAS KLASTER */}
               <div className="lg:col-span-5 space-y-3">
                 <div className="flex items-center justify-between pb-1">
-                  <h2 className="text-[11px] font-extrabold tracking-wider text-slate-700 uppercase">
+                  <h2 className="text-[11px] font-extrabold tracking-wider text-slate-700 dark:text-[#B4B9C2] uppercase">
                     ANTREAN PRIORITAS (DAMPAK KBM)
                   </h2>
-                  <span className="rounded-full bg-slate-100 text-slate-600 font-semibold text-[11px] px-2.5 py-0.5 border border-slate-200/80">
-                    {daftarKlaster.length} Ditampilkan
-                  </span>
+                  <StatusPill tone="neutral">{daftarKlaster.length} Ditampilkan</StatusPill>
                 </div>
 
                 <div className="space-y-3 max-h-[calc(100vh-210px)] overflow-y-auto pr-2 custom-scrollbar">
@@ -599,57 +576,85 @@ export default function AntrianValidasi() {
                     const kodeKlaster = formatKodeKlaster(klaster.klaster_id, idx)
                     const aduanCount = klaster.jumlah_vote_terhitung || 4 - (idx % 3)
                     const waktu = getWaktuRelatif(idx)
+                    const tonePrioritas =
+                      prioritasTxt === "Kritis"
+                        ? "danger"
+                        : prioritasTxt === "Tinggi"
+                          ? "warning"
+                          : "info"
 
                     return (
                       <div
                         key={klaster.klaster_id}
                         onClick={() => handleSelectKlaster(klaster.klaster_id)}
-                        className={`p-4 rounded-xl transition-all cursor-pointer select-none bg-white ${
+                        className={`p-4 rounded-[18px] transition-all cursor-pointer select-none border ${
                           isSelected
-                            ? "border-2 border-[#0B3052] shadow-sm"
-                            : "border border-slate-200/90 hover:border-slate-300"
+                            ? "bg-[#0B3052] text-white border-[#0B3052] dark:bg-[#102A4C] dark:border-[#26436B] shadow-sm"
+                            : "bg-white dark:bg-[#141619] border-slate-200 dark:border-[#272B31] hover:border-slate-300 dark:hover:border-[#373D47]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 shrink-0">
+                            <span
+                              className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold shrink-0 ${
+                                isSelected
+                                  ? "border-white/20 bg-white/10 text-blue-100"
+                                  : "border-slate-200 dark:border-[#272B31] bg-slate-50 dark:bg-[#1D2024] text-slate-600 dark:text-[#B4B9C2]"
+                              }`}
+                            >
                               {kodeKlaster}
                             </span>
-                            <h3 className="font-bold text-xs sm:text-[13px] text-slate-900 truncate">
+                            <h3
+                              className={`font-bold text-xs sm:text-[13px] truncate ${
+                                isSelected ? "text-white" : "text-slate-900 dark:text-[#F3F4F6]"
+                              }`}
+                            >
                               {namaSekolah}
                             </h3>
                           </div>
 
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
-                              prioritasTxt === "Kritis"
-                                ? "bg-rose-50 text-rose-600 border-rose-200/70"
-                                : prioritasTxt === "Tinggi"
-                                  ? "bg-amber-50 text-amber-700 border-amber-200/70"
-                                  : "bg-blue-50 text-blue-700 border-blue-200/70"
-                            }`}
-                          >
+                          <StatusPill tone={tonePrioritas} className="shrink-0">
                             {prioritasTxt}
-                          </span>
+                          </StatusPill>
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between text-xs pt-1 border-t border-slate-50">
+                        <div
+                          className={`mt-3 flex items-center justify-between text-xs pt-2 border-t ${
+                            isSelected
+                              ? "border-white/15"
+                              : "border-slate-100 dark:border-[#272B31]"
+                          }`}
+                        >
                           <div className="flex items-center gap-3">
                             <span
-                              className={`font-black ${
-                                skor >= 70 ? "text-rose-600" : "text-slate-800"
+                              className={`font-black tabular-nums ${
+                                isSelected
+                                  ? "text-white"
+                                  : skor >= 70
+                                    ? "text-rose-600 dark:text-[#EE8E9D]"
+                                    : "text-slate-800 dark:text-[#F3F4F6]"
                               }`}
                             >
                               {skor >= 70 && !isSelected && <span className="mr-1">!</span>}
                               Skor {skor.toFixed(1)}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-medium">
-                              <FileCheck className="h-3 w-3 text-slate-400" />
+                            <span
+                              className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                                isSelected ? "text-blue-100/80" : "text-slate-500 dark:text-[#8A909B]"
+                              }`}
+                            >
+                              <FileCheck className="h-3 w-3 opacity-80" />
                               {aduanCount} Aduan
                             </span>
                           </div>
 
-                          <span className="text-[11px] text-slate-400 font-normal">{waktu}</span>
+                          <span
+                            className={`text-[11px] font-normal ${
+                              isSelected ? "text-blue-100/70" : "text-slate-400 dark:text-[#8A909B]"
+                            }`}
+                          >
+                            {waktu}
+                          </span>
                         </div>
                       </div>
                     )
@@ -660,86 +665,98 @@ export default function AntrianValidasi() {
               {/* SISI KANAN (7 Cols): DETAIL KLASTER TERPILIH */}
               <div className="lg:col-span-7 space-y-5 max-h-[calc(100vh-210px)] overflow-y-auto pr-2 custom-scrollbar">
                 {/* CARD 1: Identitas Klaster & 3 KPI */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+                <BentoCard bodyClassName="p-6 space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 border border-slate-200">
+                      <span className="rounded-md bg-slate-100 dark:bg-[#1D2024] px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 dark:text-[#B4B9C2] border border-slate-200 dark:border-[#272B31]">
                         KLASTER TERPILIH: {formatKodeKlaster(selectedKlaster.klaster_id, 0)}
                       </span>
-                      <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 border border-slate-200">
+                      <span className="rounded-md bg-slate-100 dark:bg-[#1D2024] px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-[#8A909B] border border-slate-200 dark:border-[#272B31]">
                         {selectedSekolahObj?.alamat ? "Kec. Sukodadi" : "Kec. Sukodadi"}
                       </span>
                     </div>
 
                     <div className="text-left sm:text-right">
-                      <span className="block text-[10px] text-slate-400 font-medium">
+                      <span className="block text-[10px] text-slate-400 dark:text-[#8A909B] font-medium">
                         Kepala Sekolah
                       </span>
-                      <span className="block font-mono text-[11px] font-bold text-slate-700">
+                      <span className="block font-mono text-[11px] font-bold text-slate-700 dark:text-[#B4B9C2]">
                         NIP. 198103••••••••
                       </span>
                     </div>
                   </div>
 
                   <div className="space-y-2 pt-1">
-                    <h2 className="text-2xl sm:text-[26px] font-black text-slate-900 tracking-tight leading-tight">
+                    <h2 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-[#F3F4F6] tracking-tight leading-tight">
                       {namaSekolahAktif}
                     </h2>
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="font-mono text-xs font-bold text-slate-500">
+                      <span className="font-mono text-xs font-bold text-slate-500 dark:text-[#8A909B]">
                         NPSN {selectedKlaster.sekolah_npsn}
                       </span>
-                      <span className="rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 px-3 py-1 text-xs font-bold">
+                      <StatusPill tone="danger">
                         {selectedKlaster.label || "Ruang Kelas Rusak Berat (Atap Runtuh Paruh)"}
-                      </span>
+                      </StatusPill>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 space-y-1">
-                      <span className="block text-xs text-slate-500 font-medium">Volume Aduan</span>
+                    <div className="rounded-[14px] border border-slate-200/80 dark:border-[#272B31] bg-slate-50/70 dark:bg-[#1D2024] p-3.5 space-y-1">
+                      <span className="block text-xs text-slate-500 dark:text-[#8A909B] font-medium">
+                        Volume Aduan
+                      </span>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-2xl font-black text-slate-900">{totalAduanValid}</span>
-                        <span className="text-xs text-slate-500 font-normal">warga</span>
+                        <span className="text-2xl font-black text-slate-900 dark:text-[#F3F4F6] tabular-nums">
+                          {totalAduanValid}
+                        </span>
+                        <span className="text-xs text-slate-500 dark:text-[#8A909B] font-normal">
+                          warga
+                        </span>
                       </div>
-                      <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
+                      <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-[#7AD3A8] pt-0.5">
                         <Check className="h-3 w-3 stroke-[3]" />
                         <span>Geotagging cocok</span>
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-rose-100 bg-rose-50/40 p-3.5 space-y-1">
-                      <span className="block text-xs text-slate-500 font-medium">
+                    <div className="rounded-[14px] border border-rose-200/70 dark:border-[#4B2229] bg-rose-50/50 dark:bg-[#2B1519]/60 p-3.5 space-y-1">
+                      <span className="block text-xs text-slate-500 dark:text-[#B4B9C2] font-medium">
                         Skor Dampak KBM
                       </span>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-2xl font-black text-rose-600">
+                        <span className="text-2xl font-black text-rose-600 dark:text-[#EE8E9D] tabular-nums">
                           {skorAktif.toFixed(1)}
                         </span>
-                        <span className="text-xs text-slate-400 font-normal">/100</span>
+                        <span className="text-xs text-slate-400 dark:text-[#8A909B] font-normal">
+                          /100
+                        </span>
                       </div>
-                      <p className="text-[11px] font-semibold text-rose-600 pt-0.5 truncate">
+                      <p className="text-[11px] font-semibold text-rose-600 dark:text-[#EE8E9D] pt-0.5 truncate">
                         Aktivitas belajar terhenti
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3.5 space-y-1">
-                      <span className="block text-xs text-slate-500 font-medium">
+                    <div className="rounded-[14px] border border-blue-200/70 dark:border-[#233A5E] bg-blue-50/50 dark:bg-[#152238]/70 p-3.5 space-y-1">
+                      <span className="block text-xs text-slate-500 dark:text-[#B4B9C2] font-medium">
                         AI Vector Matching
                       </span>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-2xl font-black text-[#0B3052]">0.88</span>
-                        <span className="text-xs text-slate-500 font-normal">Cosine</span>
+                        <span className="text-2xl font-black text-[#0B3052] dark:text-[#8AB4F8] tabular-nums">
+                          0.88
+                        </span>
+                        <span className="text-xs text-slate-500 dark:text-[#8A909B] font-normal">
+                          Cosine
+                        </span>
                       </div>
-                      <p className="text-[11px] font-semibold text-blue-600 pt-0.5 truncate">
+                      <p className="text-[11px] font-semibold text-blue-600 dark:text-[#8AB4F8] pt-0.5 truncate">
                         Tingkat kemiripan valid
                       </p>
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                      <FileText className="h-4 w-4 text-slate-500" />
+                  <div className="pt-4 border-t border-slate-100 dark:border-[#272B31] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-[#B4B9C2]">
+                      <FileText className="h-4 w-4 text-slate-500 dark:text-[#8A909B]" />
                       <span>Keputusan Verifikasi Klaster</span>
                     </div>
 
@@ -747,7 +764,7 @@ export default function AntrianValidasi() {
                       <Button
                         onClick={() => handleDecision("mismatch")}
                         disabled={!bolehVerifikasi}
-                        className="h-10 bg-[#0B3052] hover:bg-[#07213A] text-white text-xs font-bold px-5 rounded-xl shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                        className="h-10 bg-[#0B3052] hover:bg-[#07213A] dark:bg-[#2264E6] dark:hover:bg-[#1D56C9] text-white text-xs font-bold px-5 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <Check className="h-4 w-4 stroke-[3]" />
                         <span>Sahkan Klaster</span>
@@ -760,60 +777,59 @@ export default function AntrianValidasi() {
                         }}
                         disabled={!bolehVerifikasi}
                         variant="outline"
-                        className="h-10 bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 text-xs font-bold px-5 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
+                        className="h-10 bg-white dark:bg-[#2B1519] text-rose-600 dark:text-[#EE8E9D] border border-rose-200 dark:border-[#4B2229] hover:bg-rose-50 dark:hover:bg-[#3A1B20] text-xs font-bold px-5 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <X className="h-4 w-4 stroke-[2.5]" />
                         <span>Tolak</span>
                       </Button>
                     </div>
                   </div>
-                </div>
+                </BentoCard>
 
                 {/* CARD 2: Deskripsi Aduan Warga Klaster */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-bold text-sm text-slate-900">Deskripsi Aduan Warga</h3>
-                      <p className="text-xs text-slate-400 mt-0.5">Ringkasan laporan yang sedang dipilih</p>
-                    </div>
-                    <span className="rounded-full bg-rose-50 text-rose-600 border border-rose-200/70 px-2.5 py-0.5 text-xs font-bold">
-                      Kritis
+                <BentoCard
+                  title="Deskripsi Aduan Warga"
+                  subtitle="Ringkasan laporan yang sedang dipilih"
+                  right={<StatusPill tone="danger">Kritis</StatusPill>}
+                  bodyClassName="p-6 pt-3 space-y-4"
+                >
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-medium text-slate-400 dark:text-[#8A909B]">
+                      Ringkasan
                     </span>
-                  </div>
-
-                  <div className="space-y-1.5 pt-1">
-                    <span className="block text-xs font-medium text-slate-400">Ringkasan</span>
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-[#B4B9C2] leading-relaxed">
                       {deskripsiRingkasanKlaster}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
+                  <div className="pt-3 border-t border-slate-100 dark:border-[#272B31] space-y-2.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Jenis kerusakan</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-slate-500 dark:text-[#8A909B]">Jenis kerusakan</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
                         {selectedKlaster.kategori ? selectedKlaster.kategori.replace("_", " ") : "Atap runtuh"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Lokasi utama</span>
-                      <span className="font-bold text-slate-800">Ruang kelas</span>
+                      <span className="text-slate-500 dark:text-[#8A909B]">Lokasi utama</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">Ruang kelas</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Dampak operasional</span>
-                      <span className="font-bold text-slate-800">Aktivitas belajar terhenti</span>
+                      <span className="text-slate-500 dark:text-[#8A909B]">Dampak operasional</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
+                        Aktivitas belajar terhenti
+                      </span>
                     </div>
                   </div>
-                </div>
+                </BentoCard>
 
                 {/* CARD 3: Dokumentasi Aduan Warga Klaster */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                    <Camera className="h-4 w-4 text-slate-600" />
+                <BentoCard bodyClassName="p-6 space-y-4">
+                  <div className="flex items-center gap-2 text-slate-900 dark:text-[#F3F4F6] font-bold text-sm">
+                    <Camera className="h-4 w-4 text-slate-600 dark:text-[#8A909B]" />
                     <span>Dokumentasi Aduan Warga</span>
                   </div>
 
-                  <div className="h-64 sm:h-72 w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                  <div className="h-64 sm:h-72 w-full rounded-[14px] overflow-hidden bg-slate-100 dark:bg-[#1D2024] border border-slate-200 dark:border-[#272B31]">
                     <img
                       src={fotoDokumentasi}
                       alt="Dokumentasi Sarpras"
@@ -822,19 +838,23 @@ export default function AntrianValidasi() {
                   </div>
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
-                    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-600 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-lg">
-                      <MapPin className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-[#B4B9C2] bg-slate-50 dark:bg-[#1D2024] border border-slate-200/80 dark:border-[#272B31] px-3 py-1.5 rounded-lg">
+                      <MapPin className="h-3.5 w-3.5 text-slate-500 dark:text-[#8A909B] shrink-0" />
                       <span>Koordinat Terverifikasi</span>
-                      <span className="font-bold text-slate-800">{koordinatTeksKlaster}</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
+                        {koordinatTeksKlaster}
+                      </span>
                     </div>
 
-                    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-600 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-lg">
-                      <ShieldCheck className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-[#B4B9C2] bg-slate-50 dark:bg-[#1D2024] border border-slate-200/80 dark:border-[#272B31] px-3 py-1.5 rounded-lg">
+                      <ShieldCheck className="h-3.5 w-3.5 text-slate-500 dark:text-[#8A909B] shrink-0" />
                       <span>Integritas Hash EXIF</span>
-                      <span className="font-bold text-slate-800">SHA256: 8a4f</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
+                        SHA256: 8a4f
+                      </span>
                     </div>
                   </div>
-                </div>
+                </BentoCard>
               </div>
             </div>
           )}
@@ -847,27 +867,25 @@ export default function AntrianValidasi() {
       {modeTrack === "mandiri" && (
         <>
           {!selectedMandiri ? (
-            <div className="flex items-center justify-center px-6 py-24 text-center rounded-2xl border border-slate-200/90 bg-white">
+            <BentoCard className="flex items-center justify-center px-6 py-24 text-center">
               <div className="space-y-2">
-                <p className="text-lg font-extrabold text-slate-900">
+                <p className="text-lg font-extrabold text-slate-900 dark:text-[#F3F4F6]">
                   Belum ada aduan mandiri untuk ditinjau
                 </p>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-slate-600 dark:text-[#B4B9C2]">
                   Seluruh aduan noise HDBSCAN dan aduan tunggal warga telah tuntas diverifikasi.
                 </p>
               </div>
-            </div>
+            </BentoCard>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-12 items-start">
+            <div className="grid gap-5 lg:grid-cols-12 items-start">
               {/* SISI KIRI (5 Cols): ANTREAN ADUAN MANDIRI */}
               <div className="lg:col-span-5 space-y-3">
                 <div className="flex items-center justify-between pb-1">
-                  <h2 className="text-[11px] font-extrabold tracking-wider text-slate-700 uppercase">
+                  <h2 className="text-[11px] font-extrabold tracking-wider text-slate-700 dark:text-[#B4B9C2] uppercase">
                     ANTREAN ADUAN MANDIRI (PERLU REVIEW)
                   </h2>
-                  <span className="rounded-full bg-slate-100 text-slate-600 font-semibold text-[11px] px-2.5 py-0.5 border border-slate-200/80">
-                    {daftarMandiri.length} Ditampilkan
-                  </span>
+                  <StatusPill tone="neutral">{daftarMandiri.length} Ditampilkan</StatusPill>
                 </div>
 
                 <div className="space-y-3 max-h-[calc(100vh-210px)] overflow-y-auto pr-2 custom-scrollbar">
@@ -877,64 +895,88 @@ export default function AntrianValidasi() {
                     const namaSekolah = profil?.nama ?? m.sekolah_nama ?? `Sekolah (${m.sekolah_npsn})`
                     const prioritasTxt = kePrioritasMandiri(m.kondisi_dilaporkan)
                     const statusSanggahan = m.status_sanggahan || "menunggu"
+                    const statusTone =
+                      statusSanggahan === "divalidasi"
+                        ? "success"
+                        : statusSanggahan === "ditolak"
+                          ? "danger"
+                          : "warning"
 
                     return (
                       <div
                         key={m.id}
                         onClick={() => handleSelectMandiri(m.id)}
-                        className={`p-4 rounded-xl transition-all cursor-pointer select-none bg-white ${
+                        className={`p-4 rounded-[18px] transition-all cursor-pointer select-none border ${
                           isSelected
-                            ? "border-2 border-[#0B3052] shadow-sm"
-                            : "border border-slate-200/90 hover:border-slate-300"
+                            ? "bg-[#0B3052] text-white border-[#0B3052] dark:bg-[#102A4C] dark:border-[#26436B] shadow-sm"
+                            : "bg-white dark:bg-[#141619] border-slate-200 dark:border-[#272B31] hover:border-slate-300 dark:hover:border-[#373D47]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 shrink-0">
+                            <span
+                              className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold shrink-0 ${
+                                isSelected
+                                  ? "border-white/20 bg-white/10 text-blue-100"
+                                  : "border-slate-200 dark:border-[#272B31] bg-slate-50 dark:bg-[#1D2024] text-slate-600 dark:text-[#B4B9C2]"
+                              }`}
+                            >
                               {m.tracking_id}
                             </span>
-                            <h3 className="font-bold text-xs sm:text-[13px] text-slate-900 truncate">
+                            <h3
+                              className={`font-bold text-xs sm:text-[13px] truncate ${
+                                isSelected ? "text-white" : "text-slate-900 dark:text-[#F3F4F6]"
+                              }`}
+                            >
                               {namaSekolah}
                             </h3>
                           </div>
 
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
-                              statusSanggahan === "divalidasi"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : statusSanggahan === "ditolak"
-                                  ? "bg-rose-50 text-rose-700 border-rose-200"
-                                  : "bg-amber-50 text-amber-700 border-amber-200"
-                            }`}
-                          >
+                          <StatusPill tone={statusTone} className="shrink-0">
                             {statusSanggahan === "divalidasi"
                               ? "Divalidasi"
                               : statusSanggahan === "ditolak"
                                 ? "Ditolak"
                                 : "Menunggu"}
-                          </span>
+                          </StatusPill>
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between text-xs pt-1 border-t border-slate-50">
+                        <div
+                          className={`mt-3 flex items-center justify-between text-xs pt-2 border-t ${
+                            isSelected
+                              ? "border-white/15"
+                              : "border-slate-100 dark:border-[#272B31]"
+                          }`}
+                        >
                           <div className="flex items-center gap-3">
                             <span
                               className={`font-bold ${
-                                prioritasTxt === "Kritis"
-                                  ? "text-rose-600"
-                                  : prioritasTxt === "Tinggi"
-                                    ? "text-amber-700"
-                                    : "text-slate-700"
+                                isSelected
+                                  ? "text-white"
+                                  : prioritasTxt === "Kritis"
+                                    ? "text-rose-600 dark:text-[#EE8E9D]"
+                                    : prioritasTxt === "Tinggi"
+                                      ? "text-amber-700 dark:text-[#E9C06B]"
+                                      : "text-slate-700 dark:text-[#B4B9C2]"
                               }`}
                             >
                               {formatKondisi(m.kondisi_dilaporkan)}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-medium truncate max-w-[140px]">
-                              <FileText className="h-3 w-3 text-slate-400 shrink-0" />
+                            <span
+                              className={`inline-flex items-center gap-1 text-[11px] font-medium truncate max-w-[140px] ${
+                                isSelected ? "text-blue-100/80" : "text-slate-500 dark:text-[#8A909B]"
+                              }`}
+                            >
+                              <FileText className="h-3 w-3 opacity-80 shrink-0" />
                               {m.fasilitas_terkait || "Sarpras"}
                             </span>
                           </div>
 
-                          <span className="text-[11px] text-slate-400 font-normal">
+                          <span
+                            className={`text-[11px] font-normal ${
+                              isSelected ? "text-blue-100/70" : "text-slate-400 dark:text-[#8A909B]"
+                            }`}
+                          >
                             {formatTanggal(m.created_at)}
                           </span>
                         </div>
@@ -947,76 +989,85 @@ export default function AntrianValidasi() {
               {/* SISI KANAN (7 Cols): DETAIL ADUAN MANDIRI TERPILIH */}
               <div className="lg:col-span-7 space-y-5 max-h-[calc(100vh-210px)] overflow-y-auto pr-2 custom-scrollbar">
                 {/* CARD 1: Identitas Aduan Mandiri & 3 KPI */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+                <BentoCard bodyClassName="p-6 space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 border border-slate-200">
+                      <span className="rounded-md bg-slate-100 dark:bg-[#1D2024] px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 dark:text-[#B4B9C2] border border-slate-200 dark:border-[#272B31]">
                         ADUAN MANDIRI: {selectedMandiri.tracking_id}
                       </span>
-                      <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 border border-slate-200">
+                      <span className="rounded-md bg-slate-100 dark:bg-[#1D2024] px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-[#8A909B] border border-slate-200 dark:border-[#272B31]">
                         {selectedMandiriSekolahObj?.alamat ? "Kec. Sukodadi" : "Kec. Sukodadi"}
                       </span>
                     </div>
 
                     <div className="text-left sm:text-right">
-                      <span className="block text-[10px] text-slate-400 font-medium">
+                      <span className="block text-[10px] text-slate-400 dark:text-[#8A909B] font-medium">
                         Identitas Pelapor
                       </span>
-                      <span className="block font-mono text-[11px] font-bold text-slate-700">
+                      <span className="block font-mono text-[11px] font-bold text-slate-700 dark:text-[#B4B9C2]">
                         NIK Warga ••••••••
                       </span>
                     </div>
                   </div>
 
                   <div className="space-y-2 pt-1">
-                    <h2 className="text-2xl sm:text-[26px] font-black text-slate-900 tracking-tight leading-tight">
+                    <h2 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-[#F3F4F6] tracking-tight leading-tight">
                       {namaSekolahMandiriAktif}
                     </h2>
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="font-mono text-xs font-bold text-slate-500">
+                      <span className="font-mono text-xs font-bold text-slate-500 dark:text-[#8A909B]">
                         NPSN {selectedMandiri.sekolah_npsn}
                       </span>
-                      <span className="rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 px-3 py-1 text-xs font-bold">
-                        {selectedMandiri.fasilitas_terkait || "Sarpras Sekolah"} — {formatKondisi(selectedMandiri.kondisi_dilaporkan)}
-                      </span>
+                      <StatusPill tone="info">
+                        {selectedMandiri.fasilitas_terkait || "Sarpras Sekolah"} —{" "}
+                        {formatKondisi(selectedMandiri.kondisi_dilaporkan)}
+                      </StatusPill>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 space-y-1">
-                      <span className="block text-xs text-slate-500 font-medium">Tipe Laporan</span>
+                    <div className="rounded-[14px] border border-slate-200/80 dark:border-[#272B31] bg-slate-50/70 dark:bg-[#1D2024] p-3.5 space-y-1">
+                      <span className="block text-xs text-slate-500 dark:text-[#8A909B] font-medium">
+                        Tipe Laporan
+                      </span>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-2xl font-black text-slate-900">1</span>
-                        <span className="text-xs text-slate-500 font-normal">warga</span>
+                        <span className="text-2xl font-black text-slate-900 dark:text-[#F3F4F6] tabular-nums">
+                          1
+                        </span>
+                        <span className="text-xs text-slate-500 dark:text-[#8A909B] font-normal">
+                          warga
+                        </span>
                       </div>
-                      <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
+                      <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-[#7AD3A8] pt-0.5">
                         <Check className="h-3 w-3 stroke-[3]" />
                         <span>Aduan Mandiri Sah</span>
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-rose-100 bg-rose-50/40 p-3.5 space-y-1">
-                      <span className="block text-xs text-slate-500 font-medium">
+                    <div className="rounded-[14px] border border-rose-200/70 dark:border-[#4B2229] bg-rose-50/50 dark:bg-[#2B1519]/60 p-3.5 space-y-1">
+                      <span className="block text-xs text-slate-500 dark:text-[#B4B9C2] font-medium">
                         Kondisi Sarpras
                       </span>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-lg font-black text-rose-600">
+                        <span className="text-lg font-black text-rose-600 dark:text-[#EE8E9D]">
                           {formatKondisi(selectedMandiri.kondisi_dilaporkan)}
                         </span>
                       </div>
-                      <p className="text-[11px] font-semibold text-rose-600 pt-0.5 truncate">
+                      <p className="text-[11px] font-semibold text-rose-600 dark:text-[#EE8E9D] pt-0.5 truncate">
                         Tingkat: {prioritasMandiri}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3.5 space-y-1">
-                      <span className="block text-xs text-slate-500 font-medium">
+                    <div className="rounded-[14px] border border-blue-200/70 dark:border-[#233A5E] bg-blue-50/50 dark:bg-[#152238]/70 p-3.5 space-y-1">
+                      <span className="block text-xs text-slate-500 dark:text-[#B4B9C2] font-medium">
                         Status Klaster AI
                       </span>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-lg font-black text-[#0B3052]">Non-Klaster</span>
+                        <span className="text-lg font-black text-[#0B3052] dark:text-[#8AB4F8]">
+                          Non-Klaster
+                        </span>
                       </div>
-                      <p className="text-[11px] font-semibold text-blue-600 pt-0.5 truncate">
+                      <p className="text-[11px] font-semibold text-blue-600 dark:text-[#8AB4F8] pt-0.5 truncate">
                         {selectedMandiri.klaster?.kategori === "belum_terklasifikasi"
                           ? "Belum Terklasifikasi"
                           : "Noise HDBSCAN (n < 2)"}
@@ -1024,25 +1075,25 @@ export default function AntrianValidasi() {
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                      <FileText className="h-4 w-4 text-slate-500" />
+                  <div className="pt-4 border-t border-slate-100 dark:border-[#272B31] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-[#B4B9C2]">
+                      <FileText className="h-4 w-4 text-slate-500 dark:text-[#8A909B]" />
                       <span>Keputusan Verifikasi Aduan Mandiri</span>
                     </div>
 
                     <div className="flex items-center gap-2.5">
                       {selectedMandiri.status_sanggahan === "divalidasi" ? (
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <StatusPill tone="success" className="px-3 py-1.5 text-xs">
+                            <CheckCircle2 className="h-4 w-4" />
                             <span>Tervalidasi Mandiri</span>
-                          </span>
+                          </StatusPill>
                           <Button
                             onClick={() => handleDecisionMandiri("menunggu")}
                             disabled={!bolehVerifikasi}
                             variant="outline"
                             size="sm"
-                            className="text-xs h-9 cursor-pointer text-slate-600"
+                            className="text-xs h-9 cursor-pointer text-slate-600 dark:text-[#B4B9C2] dark:bg-[#1D2024] dark:border-[#272B31]"
                           >
                             <RotateCcw className="h-3.5 w-3.5 mr-1" />
                             Reset
@@ -1050,16 +1101,16 @@ export default function AntrianValidasi() {
                         </div>
                       ) : selectedMandiri.status_sanggahan === "ditolak" ? (
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold border border-rose-200">
-                            <X className="h-4 w-4 text-rose-600" />
+                          <StatusPill tone="danger" className="px-3 py-1.5 text-xs">
+                            <X className="h-4 w-4" />
                             <span>Aduan Ditolak</span>
-                          </span>
+                          </StatusPill>
                           <Button
                             onClick={() => handleDecisionMandiri("menunggu")}
                             disabled={!bolehVerifikasi}
                             variant="outline"
                             size="sm"
-                            className="text-xs h-9 cursor-pointer text-slate-600"
+                            className="text-xs h-9 cursor-pointer text-slate-600 dark:text-[#B4B9C2] dark:bg-[#1D2024] dark:border-[#272B31]"
                           >
                             <RotateCcw className="h-3.5 w-3.5 mr-1" />
                             Reset
@@ -1070,7 +1121,7 @@ export default function AntrianValidasi() {
                           <Button
                             onClick={() => handleDecisionMandiri("divalidasi")}
                             disabled={!bolehVerifikasi}
-                            className="h-10 bg-[#0B3052] hover:bg-[#07213A] text-white text-xs font-bold px-5 rounded-xl shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                            className="h-10 bg-[#0B3052] hover:bg-[#07213A] dark:bg-[#2264E6] dark:hover:bg-[#1D56C9] text-white text-xs font-bold px-5 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
                           >
                             <Check className="h-4 w-4 stroke-[3]" />
                             <span>Sahkan Aduan Mandiri</span>
@@ -1079,7 +1130,7 @@ export default function AntrianValidasi() {
                             onClick={() => handleDecisionMandiri("ditolak")}
                             disabled={!bolehVerifikasi}
                             variant="outline"
-                            className="h-10 bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 text-xs font-bold px-5 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
+                            className="h-10 bg-white dark:bg-[#2B1519] text-rose-600 dark:text-[#EE8E9D] border border-rose-200 dark:border-[#4B2229] hover:bg-rose-50 dark:hover:bg-[#3A1B20] text-xs font-bold px-5 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
                           >
                             <X className="h-4 w-4 stroke-[2.5]" />
                             <span>Tolak</span>
@@ -1088,73 +1139,72 @@ export default function AntrianValidasi() {
                       )}
                     </div>
                   </div>
-                </div>
+                </BentoCard>
 
                 {/* CARD 2: Deskripsi Aduan Warga Mandiri */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-bold text-sm text-slate-900">Deskripsi Aduan Warga</h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Laporan aduan warga yang sedang dipilih
-                      </p>
-                    </div>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
+                <BentoCard
+                  title="Deskripsi Aduan Warga"
+                  subtitle="Laporan aduan warga yang sedang dipilih"
+                  right={
+                    <StatusPill
+                      tone={
                         prioritasMandiri === "Kritis"
-                          ? "bg-rose-50 text-rose-600 border-rose-200/70"
+                          ? "danger"
                           : prioritasMandiri === "Tinggi"
-                            ? "bg-amber-50 text-amber-700 border-amber-200/70"
-                            : "bg-blue-50 text-blue-700 border-blue-200/70"
-                      }`}
+                            ? "warning"
+                            : "info"
+                      }
                     >
                       {prioritasMandiri}
+                    </StatusPill>
+                  }
+                  bodyClassName="p-6 pt-3 space-y-4"
+                >
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-medium text-slate-400 dark:text-[#8A909B]">
+                      Isi Aduan
                     </span>
-                  </div>
-
-                  <div className="space-y-1.5 pt-1">
-                    <span className="block text-xs font-medium text-slate-400">Isi Aduan</span>
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-[#B4B9C2] leading-relaxed whitespace-pre-wrap">
                       {selectedMandiri.deskripsi}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
+                  <div className="pt-3 border-t border-slate-100 dark:border-[#272B31] space-y-2.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Jenis kerusakan</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-slate-500 dark:text-[#8A909B]">Jenis kerusakan</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
                         {formatKondisi(selectedMandiri.kondisi_dilaporkan)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Fasilitas terkait</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-slate-500 dark:text-[#8A909B]">Fasilitas terkait</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
                         {selectedMandiri.fasilitas_terkait || "Sarpras Utama"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Status Sanggahan</span>
-                      <span className="font-bold text-slate-800 capitalize">
+                      <span className="text-slate-500 dark:text-[#8A909B]">Status Sanggahan</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6] capitalize">
                         {selectedMandiri.status_sanggahan || "Menunggu"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Waktu Pelaporan</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-slate-500 dark:text-[#8A909B]">Waktu Pelaporan</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
                         {formatTanggal(selectedMandiri.created_at)}
                       </span>
                     </div>
                   </div>
-                </div>
+                </BentoCard>
 
                 {/* CARD 3: Dokumentasi Aduan Warga Mandiri */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                    <Camera className="h-4 w-4 text-slate-600" />
+                <BentoCard bodyClassName="p-6 space-y-4">
+                  <div className="flex items-center gap-2 text-slate-900 dark:text-[#F3F4F6] font-bold text-sm">
+                    <Camera className="h-4 w-4 text-slate-600 dark:text-[#8A909B]" />
                     <span>Dokumentasi Aduan Warga</span>
                   </div>
 
-                  <div className="h-64 sm:h-72 w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                  <div className="h-64 sm:h-72 w-full rounded-[14px] overflow-hidden bg-slate-100 dark:bg-[#1D2024] border border-slate-200 dark:border-[#272B31]">
                     <img
                       src={fotoMandiri}
                       alt="Dokumentasi Sarpras Mandiri"
@@ -1166,21 +1216,23 @@ export default function AntrianValidasi() {
                   </div>
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
-                    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-600 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-lg">
-                      <MapPin className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-[#B4B9C2] bg-slate-50 dark:bg-[#1D2024] border border-slate-200/80 dark:border-[#272B31] px-3 py-1.5 rounded-lg">
+                      <MapPin className="h-3.5 w-3.5 text-slate-500 dark:text-[#8A909B] shrink-0" />
                       <span>Koordinat Terverifikasi</span>
-                      <span className="font-bold text-slate-800">{koordinatTeksMandiri}</span>
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
+                        {koordinatTeksMandiri}
+                      </span>
                     </div>
 
-                    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-600 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-lg">
-                      <ShieldCheck className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-[#B4B9C2] bg-slate-50 dark:bg-[#1D2024] border border-slate-200/80 dark:border-[#272B31] px-3 py-1.5 rounded-lg">
+                      <ShieldCheck className="h-3.5 w-3.5 text-slate-500 dark:text-[#8A909B] shrink-0" />
                       <span>Integritas Hash EXIF</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-slate-800 dark:text-[#F3F4F6]">
                         ID: {selectedMandiri.tracking_id}
                       </span>
                     </div>
                   </div>
-                </div>
+                </BentoCard>
               </div>
             </div>
           )}
@@ -1189,12 +1241,12 @@ export default function AntrianValidasi() {
 
       {/* ── Dialog Alasan Penolakan Klaster ── */}
       <Dialog open={bukaDialogTolak} onOpenChange={setBukaDialogTolak}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md dark:bg-[#141619] dark:border-[#272B31]">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-[#F3F4F6]">
               Alasan Penolakan Sanggahan Klaster
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-500 dark:text-[#8A909B]">
               Pilih alasan resmi di bawah untuk dicatat pada riwayat audit dinas.
             </DialogDescription>
           </DialogHeader>
@@ -1208,8 +1260,8 @@ export default function AntrianValidasi() {
                   onClick={() => setAlasanPreset(preset)}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
                     alasanPreset === preset
-                      ? "border-[#0B3052] bg-[#0B3052] text-white"
-                      : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                      ? "border-[#0B3052] bg-[#0B3052] dark:border-[#2264E6] dark:bg-[#2264E6] text-white"
+                      : "border-slate-300 dark:border-[#272B31] bg-white dark:bg-[#1D2024] text-slate-700 dark:text-[#B4B9C2] hover:border-slate-400 dark:hover:border-[#373D47]"
                   }`}
                 >
                   {preset}
@@ -1223,7 +1275,7 @@ export default function AntrianValidasi() {
               maxLength={500}
               rows={3}
               placeholder="Catatan tambahan (opsional, maks. 500 karakter)..."
-              className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#0B3052]"
+              className="w-full rounded-lg border border-slate-300 dark:border-[#272B31] bg-white dark:bg-[#1D2024] text-slate-900 dark:text-[#F3F4F6] placeholder:text-slate-400 dark:placeholder:text-[#8A909B] p-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#0B3052] dark:focus:ring-[#2264E6]"
             />
           </div>
 
@@ -1232,7 +1284,7 @@ export default function AntrianValidasi() {
               variant="outline"
               size="sm"
               onClick={() => setBukaDialogTolak(false)}
-              className="text-xs h-9 cursor-pointer"
+              className="text-xs h-9 cursor-pointer dark:bg-[#1D2024] dark:border-[#272B31] dark:text-[#B4B9C2]"
             >
               Batal
             </Button>

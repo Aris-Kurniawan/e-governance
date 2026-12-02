@@ -5,9 +5,18 @@ import {
   History,
   AlertCircle,
   CheckCircle2,
-  Flame,
-  FileText,
+  Layers,
+  Zap,
+  ChevronDown,
+  Clock,
+  Wrench,
+  XCircle,
 } from "@/components/ui/iconify-icons"
+import {
+  BentoCard,
+  BentoKpiCard,
+  TrackModeTabs,
+} from "@/components/dinas/BentoPrimitives"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -57,6 +66,9 @@ export default function StatusTindakLanjut() {
   const urlSearch = (searchParams.get("search") ?? "").trim()
   const [activeMode, setActiveMode] = useState<"klaster" | "mandiri">("klaster")
   const [filterJenjang, setFilterJenjang] = useState<string>("Semua")
+  const [filterStatus, setFilterStatus] = useState<string>("semua")
+  const [inlineUpdatingId, setInlineUpdatingId] = useState<string | null>(null)
+  const [inlineFeedback, setInlineFeedback] = useState<{ tipe: "ok" | "err"; pesan: string } | null>(null)
 
   // State dialog update status
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false)
@@ -286,6 +298,77 @@ export default function StatusTindakLanjut() {
     }
   }
 
+  // Inline quick status change from table dropdown
+  const handleQuickStatusKlaster = async (
+    klaster: KlasterListItem,
+    namaSekolah: string,
+    newStatus: StatusPenanganan
+  ) => {
+    if (newStatus === "tidak_dapat_ditindaklanjuti") {
+      setSelectedKlaster(klaster)
+      setSelectedMandiri(null)
+      setSelectedSekolahNama(namaSekolah)
+      setStatusBaru("tidak_dapat_ditindaklanjuti")
+      setAlasanStatus("")
+      setUpdateError(null)
+      setUpdateSuccess(null)
+      setUpdateDialogOpen(true)
+      return
+    }
+    setInlineUpdatingId(klaster.klaster_id)
+    setInlineFeedback(null)
+    try {
+      await updateStatusKlaster(klaster.klaster_id, newStatus)
+      setInlineFeedback({
+        tipe: "ok",
+        pesan: `Status klaster ${namaSekolah} berhasil diperbarui.`,
+      })
+      await refetchKlaster()
+    } catch (err) {
+      setInlineFeedback({
+        tipe: "err",
+        pesan: err instanceof Error ? err.message : "Gagal memperbarui status klaster.",
+      })
+    } finally {
+      setInlineUpdatingId(null)
+    }
+  }
+
+  const handleQuickStatusMandiri = async (
+    mandiri: LaporanPerluReview,
+    namaSekolah: string,
+    newStatus: StatusPenanganan
+  ) => {
+    if (newStatus === "tidak_dapat_ditindaklanjuti") {
+      setSelectedMandiri(mandiri)
+      setSelectedKlaster(null)
+      setSelectedSekolahNama(namaSekolah)
+      setStatusBaru("tidak_dapat_ditindaklanjuti")
+      setAlasanStatus("")
+      setUpdateError(null)
+      setUpdateSuccess(null)
+      setUpdateDialogOpen(true)
+      return
+    }
+    setInlineUpdatingId(mandiri.id)
+    setInlineFeedback(null)
+    try {
+      await updateTindakLanjutLaporan(mandiri.id, newStatus)
+      setInlineFeedback({
+        tipe: "ok",
+        pesan: `Status aduan mandiri ${namaSekolah} berhasil diperbarui.`,
+      })
+      await refetchMandiri()
+    } catch (err) {
+      setInlineFeedback({
+        tipe: "err",
+        pesan: err instanceof Error ? err.message : "Gagal memperbarui status aduan mandiri.",
+      })
+    } finally {
+      setInlineUpdatingId(null)
+    }
+  }
+
   // Render Kartu Kanban Klaster
   const renderKlasterCard = (
     klaster: KlasterListItem,
@@ -472,83 +555,91 @@ export default function StatusTindakLanjut() {
 
   const columnsData = activeMode === "klaster" ? kanbanKlasterColumns : kanbanMandiriColumns
 
+  const normalizeStatus = (raw?: string | null, sanggahan?: string | null): StatusPenanganan => {
+    if (raw === "dalam_proses") return "dalam_proses"
+    if (raw === "selesai") return "selesai"
+    if (raw === "tidak_dapat_ditindaklanjuti" || sanggahan === "ditolak") {
+      return "tidak_dapat_ditindaklanjuti"
+    }
+    return "dalam_antrian_prioritas"
+  }
+
+  const getDropdownToneClasses = (st: StatusPenanganan) => {
+    switch (st) {
+      case "selesai":
+        return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#12261E] dark:text-[#7AD3A8] dark:border-[#1F4233]"
+      case "dalam_proses":
+        return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-[#152238] dark:text-[#8AB4F8] dark:border-[#233A5E]"
+      case "tidak_dapat_ditindaklanjuti":
+        return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-[#2B1519] dark:text-[#EE8E9D] dark:border-[#4B2229]"
+      default:
+        return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-[#292012] dark:text-[#E9C06B] dark:border-[#47361B]"
+    }
+  }
+
+  const getProgressForStatus = (st: StatusPenanganan) => {
+    if (st === "selesai") return { pct: 100, color: "bg-emerald-500 dark:bg-[#7AD3A8]" }
+    if (st === "dalam_proses") return { pct: 65, color: "bg-[#2264E6]" }
+    if (st === "tidak_dapat_ditindaklanjuti") return { pct: 0, color: "bg-slate-400" }
+    return { pct: 25, color: "bg-amber-500 dark:bg-[#E9C06B]" }
+  }
+
+  const filteredKlasterRows = useMemo(() => {
+    if (filterStatus === "semua") return klasterTerfilter
+    return klasterTerfilter.filter((k) => normalizeStatus(k.status_penanganan) === filterStatus)
+  }, [klasterTerfilter, filterStatus])
+
+  const filteredMandiriRows = useMemo(() => {
+    if (filterStatus === "semua") return mandiriTerfilter
+    return mandiriTerfilter.filter(
+      (m) => normalizeStatus(m.status_penanganan, m.status_sanggahan) === filterStatus
+    )
+  }, [mandiriTerfilter, filterStatus])
+
+  // Keep unused helper references cleanly voided if needed
+  void renderKlasterCard
+  void renderMandiriCard
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* ── Top Bar ── */}
-      <div className="flex items-center justify-between text-xs text-slate-500 pb-1">
-        <span className="rounded bg-slate-100 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 border border-slate-200">
-          SPBE TERINTEGRASI
-        </span>
-        <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500">
-          <span>HASH: <strong className="text-slate-800">8F2A-90DC-71</strong></span>
-          <span>•</span>
-          <span>SIK-VERIF-LAMONGAN v2.4</span>
-        </div>
-      </div>
-
-      {/* ── Breadcrumb & Title Section ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="text-[11px] text-slate-400 font-medium">
-            SIMAKIS &gt; Disdik Kab. Lamongan &gt; <strong className="text-slate-600">Status Tindak Lanjut</strong>
+    <div className="space-y-5 max-w-[1440px] mx-auto pb-12">
+      {/* ── Top Action & Filter Strip ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-[#141619] border border-slate-200 dark:border-[#272B31] p-1">
+            <button
+              type="button"
+              onClick={() => setFilterJenjang("Semua")}
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                filterJenjang === "Semua"
+                  ? "bg-[#0B3052] dark:bg-[#2264E6] text-white"
+                  : "text-slate-600 dark:text-[#8A909B] hover:text-slate-900 dark:hover:text-[#F3F4F6]"
+              }`}
+            >
+              Semua Jenjang
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterJenjang("SD")}
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                filterJenjang === "SD"
+                  ? "bg-[#0B3052] dark:bg-[#2264E6] text-white"
+                  : "text-slate-600 dark:text-[#8A909B] hover:text-slate-900 dark:hover:text-[#F3F4F6]"
+              }`}
+            >
+              SD ({countJenjang.sd})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterJenjang("SMP")}
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                filterJenjang === "SMP"
+                  ? "bg-[#0B3052] dark:bg-[#2264E6] text-white"
+                  : "text-slate-600 dark:text-[#8A909B] hover:text-slate-900 dark:hover:text-[#F3F4F6]"
+              }`}
+            >
+              SMP ({countJenjang.smp})
+            </button>
           </div>
-          <div className="flex items-center gap-3 mt-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              Status Penanganan Sarpras
-            </h1>
-            <span className="rounded-full bg-slate-100 border border-slate-200 text-slate-600 font-bold text-xs px-2.5 py-0.5">
-              T.A. 2024/2025
-            </span>
-          </div>
-        </div>
-
-        {/* Tombol Rekonsiliasi Manual */}
-        <Button
-          onClick={() => {
-            void refetchKlaster()
-            void refetchMandiri()
-          }}
-          className="bg-[#0B3052] hover:bg-[#07213A] text-white font-bold text-xs h-9 px-4 rounded-lg shadow-2xs flex items-center gap-2 cursor-pointer transition-colors"
-        >
-          <RotateCw className="h-3.5 w-3.5" />
-          <span>Rekonsiliasi Manual</span>
-        </Button>
-      </div>
-
-      {/* ── Switcher Bar Terhubung ke Backend ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveMode("klaster")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              activeMode === "klaster"
-                ? "bg-[#0B3052] text-white shadow-2xs"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            <Flame className="h-3.5 w-3.5" />
-            <span>Track Klaster Issue</span>
-            <span className="rounded bg-slate-900 text-white text-[10px] px-1.5 py-0.2 font-mono">
-              {daftarKlaster.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveMode("mandiri")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              activeMode === "mandiri"
-                ? "bg-[#0B3052] text-white shadow-2xs"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            <FileText className="h-3.5 w-3.5" />
-            <span>Track Issue Mandiri</span>
-            <span className="rounded bg-slate-900 text-white text-[10px] px-1.5 py-0.2 font-mono">
-              {daftarMandiri.length}
-            </span>
-          </button>
 
           {urlSearch && (
             <button
@@ -560,7 +651,7 @@ export default function StatusTindakLanjut() {
                   return next
                 })
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-[#152238] border border-blue-200 dark:border-[#233A5E] text-blue-800 dark:text-[#8AB4F8] text-xs font-semibold hover:bg-blue-100 cursor-pointer"
             >
               <span>Pencarian: {urlSearch}</span>
               <span className="font-bold">×</span>
@@ -568,234 +659,311 @@ export default function StatusTindakLanjut() {
           )}
         </div>
 
-        {/* Filter Jenjang Kanan */}
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-500 font-semibold">Jenjang:</span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setFilterJenjang("Semua")}
-              className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
-                filterJenjang === "Semua"
-                  ? "bg-[#0B3052] text-white shadow-2xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              Semua
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterJenjang("SD")}
-              className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
-                filterJenjang === "SD"
-                  ? "bg-[#0B3052] text-white shadow-2xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              SD ({countJenjang.sd})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterJenjang("SMP")}
-              className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
-                filterJenjang === "SMP"
-                  ? "bg-[#0B3052] text-white shadow-2xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              SMP ({countJenjang.smp})
-            </button>
-          </div>
-        </div>
+        <Button
+          onClick={() => {
+            void refetchKlaster()
+            void refetchMandiri()
+          }}
+          className="bg-[#0B3052] hover:bg-[#07213A] dark:bg-[#2264E6] dark:hover:bg-[#1D56C9] text-white font-bold text-xs h-9 px-4 rounded-xl flex items-center gap-2 cursor-pointer transition-colors"
+        >
+          <RotateCw className="h-3.5 w-3.5" />
+          <span>Rekonsiliasi Manual</span>
+        </Button>
       </div>
 
-      {/* ── Kanban Board 4 Kolom ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
-        {/* ──── KOLOM 1: ANTREAN PRIORITAS ──── */}
-        <div className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-3.5 space-y-3">
-          <div className="pb-2 border-b border-slate-200/60">
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-xs text-slate-900">
-                Antrean Prioritas
-              </h3>
-              <span className="rounded bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5">
-                {columnsData.antrean.length} {activeMode === "klaster" ? "Klaster" : "Aduan"}
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500 mt-0.5">Siap tender/swakelola</p>
-          </div>
-
-          <div className="space-y-3">
-            {activeMode === "klaster" ? (
-              (columnsData.antrean as KlasterListItem[]).map((k, idx) =>
-                renderKlasterCard(
-                  k,
-                  "antrean",
-                  idx === 0 ? "Prioritas DAK A1" : idx === 1 ? "Survei Teknis Selesai" : "Menunggu RBA Dinas",
-                  0
-                )
-              )
-            ) : (
-              (columnsData.antrean as LaporanPerluReview[]).map((m, idx) =>
-                renderMandiriCard(
-                  m,
-                  "antrean",
-                  idx === 0 ? "SP4N-LAPOR Mandiri" : "Disposisi Verifikator",
-                  0
-                )
-              )
-            )}
-          </div>
-        </div>
-
-        {/* ──── KOLOM 2: DALAM PROSES ──── */}
-        <div className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-3.5 space-y-3">
-          <div className="pb-2 border-b border-slate-200/60">
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-xs text-slate-900">
-                Dalam Proses
-              </h3>
-              <span className="rounded bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5">
-                {columnsData.proses.length} {activeMode === "klaster" ? "Klaster" : "Aduan"}
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500 mt-0.5">Konstruksi berjalan</p>
-          </div>
-
-          <div className="space-y-3">
-            {activeMode === "klaster" ? (
-              (columnsData.proses as KlasterListItem[]).map((k, idx) =>
-                renderKlasterCard(
-                  k,
-                  "proses",
-                  idx === 0 ? "SPK: 027/841/SPK-FS" : "Pengecoran Balok Lantai",
-                  idx === 0 ? 68 : 45
-                )
-              )
-            ) : (
-              (columnsData.proses as LaporanPerluReview[]).map((m, idx) =>
-                renderMandiriCard(
-                  m,
-                  "proses",
-                  idx === 0 ? "SPK Swakelola Komite" : "Pengerjaan Fisik",
-                  50
-                )
-              )
-            )}
-          </div>
-        </div>
-
-        {/* ──── KOLOM 3: SELESAI ──── */}
-        <div className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-3.5 space-y-3">
-          <div className="pb-2 border-b border-slate-200/60">
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-xs text-slate-900">
-                Selesai
-              </h3>
-              <span className="rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5">
-                {columnsData.selesai.length} {activeMode === "klaster" ? "Klaster" : "Aduan"}
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500 mt-0.5">BAST &amp; audit fisik selesai</p>
-          </div>
-
-          <div className="space-y-3">
-            {activeMode === "klaster" ? (
-              (columnsData.selesai as KlasterListItem[]).map((k, idx) =>
-                renderKlasterCard(
-                  k,
-                  "selesai",
-                  idx === 0 ? "BAST: 028/BAST-04" : "Pemeriksaan BPKP OK",
-                  100
-                )
-              )
-            ) : (
-              (columnsData.selesai as LaporanPerluReview[]).map((m, idx) =>
-                renderMandiriCard(
-                  m,
-                  "selesai",
-                  idx === 0 ? "BAST Selesai" : "Sinkronisasi Dapodik",
-                  100
-                )
-              )
-            )}
-          </div>
-        </div>
-
-        {/* ──── KOLOM 4: TIDAK DAPAT LANJUT ──── */}
-        <div className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-3.5 space-y-3">
-          <div className="pb-2 border-b border-slate-200/60">
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-xs text-slate-900">
-                Tidak Dapat Lanjut
-              </h3>
-              <span className="rounded bg-slate-200 text-slate-700 text-[10px] font-bold px-2 py-0.5">
-                {columnsData.batal.length} {activeMode === "klaster" ? "Klaster" : "Aduan"}
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500 mt-0.5">Kendala lahan/relokasi</p>
-          </div>
-
-          <div className="space-y-3">
-            {activeMode === "klaster" ? (
-              (columnsData.batal as KlasterListItem[]).map((k) =>
-                renderKlasterCard(
-                  k,
-                  "batal",
-                  "SK Penolakan 421",
-                  0
-                )
-              )
-            ) : (
-              (columnsData.batal as LaporanPerluReview[]).map((m) =>
-                renderMandiriCard(
-                  m,
-                  "batal",
-                  "Dibatalkan / Non-Kewenangan",
-                  0
-                )
-              )
-            )}
-          </div>
-        </div>
+      {/* ── 4 Bento KPI Cards ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <BentoKpiCard
+          hero
+          title="Menunggu Anggaran"
+          value={columnsData.antrean.length}
+          sub1="Siap tender / alokasi DAK"
+          badge="Prioritas"
+          badgeTone="warning"
+          icon={<Clock className="h-4 w-4" />}
+        />
+        <BentoKpiCard
+          title="Dalam Proses"
+          value={columnsData.proses.length}
+          sub1="Konstruksi fisik berjalan"
+          badge="Aktif"
+          badgeTone="info"
+          icon={<Wrench className="h-4 w-4" />}
+        />
+        <BentoKpiCard
+          title="Selesai Ditangani"
+          value={columnsData.selesai.length}
+          sub1="BAST & audit fisik tuntas"
+          badge="Tuntas"
+          badgeTone="success"
+          icon={<CheckCircle2 className="h-4 w-4" />}
+        />
+        <BentoKpiCard
+          title="Tidak Dapat Dilanjutkan"
+          value={columnsData.batal.length}
+          sub1="Kendala lahan / non-wewenang"
+          badge="Arsip"
+          badgeTone="neutral"
+          icon={<XCircle className="h-4 w-4" />}
+        />
       </div>
+
+      {inlineFeedback && (
+        <div
+          className={`rounded-[16px] border px-4 py-3 text-xs font-semibold flex items-center justify-between ${
+            inlineFeedback.tipe === "err"
+              ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-[#4B2229] dark:bg-[#2B1519] dark:text-[#EE8E9D]"
+              : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-[#1F4233] dark:bg-[#12261E] dark:text-[#7AD3A8]"
+          }`}
+        >
+          <span>{inlineFeedback.pesan}</span>
+          <button
+            type="button"
+            onClick={() => setInlineFeedback(null)}
+            className="underline font-bold cursor-pointer"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* ── Main Bento Table Card: Pelacakan & Pembaruan Status Tindak Lanjut ── */}
+      <BentoCard
+        title="Pelacakan & Pembaruan Status Tindak Lanjut"
+        subtitle="Ubah status penanganan langsung melalui dropdown per baris atau buka dialog catatan resmi"
+        right={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <TrackModeTabs
+              mode={activeMode}
+              onChange={setActiveMode}
+              klasterCount={daftarKlaster.length}
+              mandiriCount={daftarMandiri.length}
+              klasterIcon={<Layers className="h-3.5 w-3.5" />}
+              mandiriIcon={<Zap className="h-3.5 w-3.5" />}
+            />
+
+            <div className="relative">
+              <select
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                aria-label="Filter status penanganan"
+                className="appearance-none h-9 pl-3.5 pr-8 rounded-full border border-slate-200 dark:border-[#272B31] bg-white dark:bg-[#1D2024] text-xs font-semibold text-slate-700 dark:text-[#F3F4F6] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2264E6]/30"
+              >
+                <option value="semua">Semua Status</option>
+                <option value="dalam_antrian_prioritas">Menunggu Anggaran</option>
+                <option value="dalam_proses">Dalam Proses</option>
+                <option value="selesai">Selesai</option>
+                <option value="tidak_dapat_ditindaklanjuti">Tidak Dapat Lanjut</option>
+              </select>
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
+          </div>
+        }
+        bodyClassName="p-5 pt-3"
+      >
+        <div className="space-y-2.5 overflow-x-auto">
+          {/* Table Header Pill */}
+          <div className="min-w-[780px] grid grid-cols-12 items-center px-4 py-2.5 rounded-xl bg-slate-100/80 dark:bg-[#1D2024] text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-[#8A909B]">
+            <div className="col-span-2">{activeMode === "klaster" ? "TIKET KLASTER" : "TIKET MANDIRI"}</div>
+            <div className="col-span-3">SEKOLAH</div>
+            <div className="col-span-3">UNIT PERBAIKAN</div>
+            <div className="col-span-1">PROGRES</div>
+            <div className="col-span-3 text-right pr-2">PERBARUI STATUS</div>
+          </div>
+
+          {/* Table Rows */}
+          {activeMode === "klaster" ? (
+            filteredKlasterRows.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-[#8A909B]">
+                Tidak ada klaster yang cocok dengan filter saat ini.
+              </div>
+            ) : (
+              filteredKlasterRows.map((k) => {
+                const namaSekolah = mapSekolah.get(k.sekolah_npsn)?.nama || `Sekolah (${k.sekolah_npsn})`
+                const kodeKlaster = `KLS-${k.klaster_id.slice(0, 8).toUpperCase()}`
+                const st = normalizeStatus(k.status_penanganan)
+                const prog = getProgressForStatus(st)
+                const isBusy = inlineUpdatingId === k.klaster_id
+
+                return (
+                  <div
+                    key={k.klaster_id}
+                    className="min-w-[780px] grid grid-cols-12 items-center gap-3 px-4 py-3.5 rounded-[14px] border border-slate-200/80 dark:border-[#272B31] bg-white dark:bg-[#141619] hover:border-slate-300 dark:hover:border-[#373D47] transition-colors"
+                  >
+                    <div className="col-span-2 font-mono text-xs font-bold text-slate-900 dark:text-[#F3F4F6] truncate">
+                      {kodeKlaster}
+                    </div>
+                    <div className="col-span-3 min-w-0">
+                      <p className="text-xs font-bold text-slate-900 dark:text-[#F3F4F6] truncate">
+                        {namaSekolah}
+                      </p>
+                      <p className="text-[11px] text-slate-400 dark:text-[#8A909B] font-mono">
+                        NPSN {k.sekolah_npsn}
+                      </p>
+                    </div>
+                    <div className="col-span-3 text-xs text-slate-600 dark:text-[#B4B9C2] truncate">
+                      {k.label || "Kerusakan Sarpras Sekolah"}
+                    </div>
+                    <div className="col-span-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-bold text-slate-800 dark:text-[#F3F4F6] tabular-nums">
+                          {prog.pct}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-14 bg-slate-100 dark:bg-[#1D2024] rounded-full overflow-hidden mt-1">
+                        <div className={`h-full ${prog.color} rounded-full`} style={{ width: `${prog.pct}%` }} />
+                      </div>
+                    </div>
+                    <div className="col-span-3 flex items-center justify-end gap-2">
+                      <div className="relative">
+                        <select
+                          value={st}
+                          disabled={isBusy}
+                          onChange={(e) =>
+                            void handleQuickStatusKlaster(
+                              k,
+                              namaSekolah,
+                              e.target.value as StatusPenanganan
+                            )
+                          }
+                          aria-label={`Ubah status ${namaSekolah}`}
+                          className={`appearance-none h-8 pl-3 pr-7 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors focus:outline-none ${getDropdownToneClasses(st)}`}
+                        >
+                          <option value="dalam_antrian_prioritas">Menunggu Anggaran</option>
+                          <option value="dalam_proses">Dalam Proses</option>
+                          <option value="selesai">Selesai</option>
+                          <option value="tidak_dapat_ditindaklanjuti">Tidak Dapat Lanjut</option>
+                        </select>
+                        <ChevronDown className="h-3 w-3 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-70" />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleBukaRiwayat(k)}
+                        title="Riwayat Perubahan Status"
+                        className="h-8 w-8 rounded-lg border border-slate-200 dark:border-[#272B31] bg-slate-50 dark:bg-[#1D2024] text-slate-500 dark:text-[#8A909B] hover:text-slate-900 dark:hover:text-[#F3F4F6] flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        <History className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })
+            )
+          ) : filteredMandiriRows.length === 0 ? (
+            <div className="py-12 text-center text-xs text-slate-500 dark:text-[#8A909B]">
+              Tidak ada aduan mandiri yang cocok dengan filter saat ini.
+            </div>
+          ) : (
+            filteredMandiriRows.map((m) => {
+              const namaSekolah =
+                m.sekolah_nama || mapSekolah.get(m.sekolah_npsn)?.nama || `Sekolah (${m.sekolah_npsn})`
+              const st = normalizeStatus(m.status_penanganan, m.status_sanggahan)
+              const prog = getProgressForStatus(st)
+              const isBusy = inlineUpdatingId === m.id
+
+              return (
+                <div
+                  key={m.id}
+                  className="min-w-[780px] grid grid-cols-12 items-center gap-3 px-4 py-3.5 rounded-[14px] border border-slate-200/80 dark:border-[#272B31] bg-white dark:bg-[#141619] hover:border-slate-300 dark:hover:border-[#373D47] transition-colors"
+                >
+                  <div className="col-span-2 font-mono text-xs font-bold text-slate-900 dark:text-[#F3F4F6] truncate">
+                    {m.tracking_id}
+                  </div>
+                  <div className="col-span-3 min-w-0">
+                    <p className="text-xs font-bold text-slate-900 dark:text-[#F3F4F6] truncate">
+                      {namaSekolah}
+                    </p>
+                    <p className="text-[11px] text-slate-400 dark:text-[#8A909B] font-mono">
+                      NPSN {m.sekolah_npsn}
+                    </p>
+                  </div>
+                  <div className="col-span-3 text-xs text-slate-600 dark:text-[#B4B9C2] truncate">
+                    {m.fasilitas_terkait || m.deskripsi}
+                  </div>
+                  <div className="col-span-1">
+                    <span className="text-xs font-mono font-bold text-slate-800 dark:text-[#F3F4F6] tabular-nums">
+                      {prog.pct}%
+                    </span>
+                    <div className="h-1.5 w-14 bg-slate-100 dark:bg-[#1D2024] rounded-full overflow-hidden mt-1">
+                      <div className={`h-full ${prog.color} rounded-full`} style={{ width: `${prog.pct}%` }} />
+                    </div>
+                  </div>
+                  <div className="col-span-3 flex items-center justify-end gap-2">
+                    <div className="relative">
+                      <select
+                        value={st}
+                        disabled={isBusy}
+                        onChange={(e) =>
+                          void handleQuickStatusMandiri(
+                            m,
+                            namaSekolah,
+                            e.target.value as StatusPenanganan
+                          )
+                        }
+                        aria-label={`Ubah status ${namaSekolah}`}
+                        className={`appearance-none h-8 pl-3 pr-7 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors focus:outline-none ${getDropdownToneClasses(st)}`}
+                      >
+                        <option value="dalam_antrian_prioritas">Menunggu Anggaran</option>
+                        <option value="dalam_proses">Dalam Proses</option>
+                        <option value="selesai">Selesai</option>
+                        <option value="tidak_dapat_ditindaklanjuti">Tidak Dapat Lanjut</option>
+                      </select>
+                      <ChevronDown className="h-3 w-3 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-70" />
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleBukaUpdateMandiri(m, namaSekolah)}
+                      className="h-8 px-2.5 text-[11px] font-bold border-slate-200 dark:border-[#272B31] bg-slate-50 dark:bg-[#1D2024] text-slate-700 dark:text-[#B4B9C2] cursor-pointer"
+                    >
+                      Catatan
+                    </Button>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+      </BentoCard>
 
       {/* ── Dialog Update Status (Klaster & Mandiri) ── */}
       <Dialog open={updateDialogOpen} onOpenChange={setUpdateDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md dark:bg-[#141619] dark:border-[#272B31]">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-[#F3F4F6]">
               Update Status {activeMode === "klaster" ? "Klaster" : "Aduan Mandiri"}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-500 dark:text-[#8A909B]">
               Perbarui progres penanganan fisik sarpras di {selectedSekolahNama}.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmitUpdateStatus} className="space-y-4 pt-2">
             {updateError && (
-              <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800 flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+              <div className="rounded-xl border border-rose-300 dark:border-[#4B2229] bg-rose-50 dark:bg-[#2B1519] p-3 text-xs text-rose-800 dark:text-[#EE8E9D] flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-[#EE8E9D]" />
                 <span>{updateError}</span>
               </div>
             )}
             {updateSuccess && (
-              <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <div className="rounded-xl border border-emerald-300 dark:border-[#1F4233] bg-emerald-50 dark:bg-[#12261E] p-3 text-xs text-emerald-800 dark:text-[#7AD3A8] flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-[#7AD3A8]" />
                 <span>{updateSuccess}</span>
               </div>
             )}
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700">Pilih Status Baru:</label>
+              <label className="text-xs font-bold text-slate-700 dark:text-[#B4B9C2]">
+                Pilih Status Baru:
+              </label>
               <div className="space-y-2">
                 {OPSI_PILIHAN_STATUS.map((opsi) => (
                   <label
                     key={opsi.value}
                     className={`flex items-start gap-3 p-3 rounded-xl border text-xs cursor-pointer transition-all ${
                       statusBaru === opsi.value
-                        ? "border-[#0B3052] bg-blue-50/50 shadow-2xs"
-                        : "border-slate-200 hover:bg-slate-50"
+                        ? "border-[#0B3052] dark:border-[#2264E6] bg-blue-50/50 dark:bg-[#152238]"
+                        : "border-slate-200 dark:border-[#272B31] hover:bg-slate-50 dark:hover:bg-[#1D2024]"
                     }`}
                   >
                     <input
@@ -804,11 +972,15 @@ export default function StatusTindakLanjut() {
                       value={opsi.value}
                       checked={statusBaru === opsi.value}
                       onChange={() => setStatusBaru(opsi.value)}
-                      className="mt-0.5 text-[#0B3052] focus:ring-[#0B3052]"
+                      className="mt-0.5 text-[#0B3052] dark:text-[#2264E6]"
                     />
                     <div>
-                      <span className="font-bold text-slate-900 block">{opsi.label}</span>
-                      <span className="text-[11px] text-slate-500">{opsi.desc}</span>
+                      <span className="font-bold text-slate-900 dark:text-[#F3F4F6] block">
+                        {opsi.label}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-[#8A909B]">
+                        {opsi.desc}
+                      </span>
                     </div>
                   </label>
                 ))}
@@ -816,8 +988,11 @@ export default function StatusTindakLanjut() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">
-                Alasan / Catatan Disdik {statusBaru === "tidak_dapat_ditindaklanjuti" && <span className="text-rose-600">*</span>}
+              <label className="text-xs font-bold text-slate-700 dark:text-[#B4B9C2]">
+                Alasan / Catatan Disdik{" "}
+                {statusBaru === "tidak_dapat_ditindaklanjuti" && (
+                  <span className="text-rose-600 dark:text-[#EE8E9D]">*</span>
+                )}
               </label>
               <textarea
                 value={alasanStatus}
@@ -825,7 +1000,7 @@ export default function StatusTindakLanjut() {
                 maxLength={500}
                 placeholder="Catatan penanganan lapangan, nomor SPK/BAST, atau kendala (maks. 500 karakter)..."
                 rows={3}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#0B3052]"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-[#272B31] bg-white dark:bg-[#1D2024] text-slate-900 dark:text-[#F3F4F6] placeholder:text-slate-400 dark:placeholder:text-[#8A909B] focus:outline-none focus:ring-1 focus:ring-[#0B3052] dark:focus:ring-[#2264E6]"
               />
             </div>
 
@@ -835,7 +1010,7 @@ export default function StatusTindakLanjut() {
                 variant="outline"
                 size="sm"
                 onClick={() => setUpdateDialogOpen(false)}
-                className="text-xs h-9 cursor-pointer"
+                className="text-xs h-9 cursor-pointer dark:bg-[#1D2024] dark:border-[#272B31] dark:text-[#B4B9C2]"
               >
                 Batal
               </Button>
@@ -843,7 +1018,7 @@ export default function StatusTindakLanjut() {
                 type="submit"
                 size="sm"
                 disabled={submittingStatus}
-                className="text-xs h-9 bg-[#0B3052] hover:bg-[#07213A] text-white font-bold cursor-pointer"
+                className="text-xs h-9 bg-[#0B3052] hover:bg-[#07213A] dark:bg-[#2264E6] dark:hover:bg-[#1D56C9] text-white font-bold cursor-pointer"
               >
                 {submittingStatus ? "Menyimpan..." : "Simpan Status"}
               </Button>
@@ -854,34 +1029,41 @@ export default function StatusTindakLanjut() {
 
       {/* ── Dialog Riwayat Status ── */}
       <Dialog open={historyDialogOpen} onOpenChange={setHistoryDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg dark:bg-[#141619] dark:border-[#272B31]">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-[#F3F4F6]">
               Riwayat Tindak Lanjut Klaster
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-500 dark:text-[#8A909B]">
               Audit jejak status penanganan fisik: {historyKlasterLabel}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2 max-h-[350px] overflow-y-auto pr-1">
             {historyLoading ? (
-              <p className="text-center py-6 text-xs text-slate-400">Memuat log audit...</p>
+              <p className="text-center py-6 text-xs text-slate-400 dark:text-[#8A909B]">
+                Memuat log audit...
+              </p>
             ) : historyEntries.length === 0 ? (
-              <p className="text-center py-6 text-xs text-slate-400">Belum ada riwayat perubahan status.</p>
+              <p className="text-center py-6 text-xs text-slate-400 dark:text-[#8A909B]">
+                Belum ada riwayat perubahan status.
+              </p>
             ) : (
               historyEntries.map((log, idx) => (
-                <div key={idx} className="p-3 rounded-xl border border-slate-100 bg-slate-50/80 text-xs space-y-1">
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl border border-slate-100 dark:border-[#272B31] bg-slate-50/80 dark:bg-[#1D2024] text-xs space-y-1"
+                >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 capitalize">
+                    <span className="font-bold text-slate-900 dark:text-[#F3F4F6] capitalize">
                       {log.status.replace(/_/g, " ")}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[10px] text-slate-400 dark:text-[#8A909B] font-mono">
                       {new Date(log.timestamp).toLocaleString("id-ID")}
                     </span>
                   </div>
                   {log.alasan && (
-                    <p className="text-[11px] text-slate-600 bg-white p-2 rounded border border-slate-200/60">
+                    <p className="text-[11px] text-slate-600 dark:text-[#B4B9C2] bg-white dark:bg-[#141619] p-2 rounded border border-slate-200/60 dark:border-[#272B31]">
                       {log.alasan}
                     </p>
                   )}
