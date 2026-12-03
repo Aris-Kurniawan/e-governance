@@ -326,21 +326,14 @@ export default function DinasLayout() {
       label: "Ingest CSV Dapodik",
       icon: CloudUpload,
       active: location.pathname.startsWith("/dinas/ingest"),
-      roles: ["admin", "verifikator_dinas"],
+      roles: ["admin", "verifikator_dinas", "kepala_dinas"],
     },
     {
       to: "/dinas/sistem",
       label: "Sistem, AI & Audit",
       icon: Settings,
       active: location.pathname.startsWith("/dinas/sistem") || location.pathname.startsWith("/dinas/log-audit"),
-      roles: ["admin"],
-    },
-    {
-      to: "/dinas/log-audit",
-      label: "Log Audit PDP",
-      icon: ShieldCheck,
-      active: location.pathname.startsWith("/dinas/log-audit"),
-      roles: ["kepala_dinas"],
+      roles: ["admin", "kepala_dinas", "verifikator_dinas"],
     },
   ].filter((item) => item.roles.includes(user?.role ?? ""))
 

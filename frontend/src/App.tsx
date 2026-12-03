@@ -119,7 +119,7 @@ export default function App() {
                 <Route
                   path="sistem"
                   element={
-                    <ProtectedRoute loginPath="/dinas/login" allowedRoles={["admin"]}>
+                    <ProtectedRoute loginPath="/dinas/login" allowedRoles={["admin", "kepala_dinas", "verifikator_dinas"]}>
                       <SistemAdmin />
                     </ProtectedRoute>
                   }
