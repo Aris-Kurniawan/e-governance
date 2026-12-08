@@ -135,5 +135,27 @@ def test_pipeline_category_inference():
     assert len(categories) > 0
 
 
+def test_pipeline_match_existing_attaches_similar_and_skips_unrelated():
+    """Incremental attach mencocokkan laporan serupa ke klaster lama & menolak anomali."""
+    pipeline = AIPipeline()
+    existing_clusters = {
+        "klaster-atap": [
+            "atap ruang kelas 3 bocor parah saat hujan",
+            "plafon kelas 3 bocor air masuk ke dalam",
+        ],
+        "klaster-wc": [
+            "toilet wc siswa mampet bau",
+            "wc siswa tersumbat air tidak mengalir",
+        ],
+    }
+    new_texts = [
+        "atap kelas 3 bocor lagi parah",
+        "kucing liar masuk halaman belakang sekolah",
+    ]
+    matches = pipeline.match_existing(new_texts, existing_clusters)
+    assert matches.get(0) == "klaster-atap", matches
+    assert 1 not in matches, matches
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

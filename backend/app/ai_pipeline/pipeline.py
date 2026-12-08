@@ -14,7 +14,11 @@ import numpy as np
 
 from app.ai_pipeline.embedding import embed_texts
 from app.ai_pipeline.reduction import reduce_dimensions
-from app.ai_pipeline.clustering import cluster_texts, cluster_texts_adaptive
+from app.ai_pipeline.clustering import (
+    cluster_texts,
+    cluster_texts_adaptive,
+    match_vectors_to_clusters,
+)
 from app.ai_pipeline.labeling import label_clusters
 
 
@@ -61,15 +65,13 @@ class AIPipeline:
                 "noise_count": 0,
             }
 
-        # Handle edge case: 1 sample → cannot cluster, assign label 0
+        # 1 laporan tidak membentuk klaster — tandai noise (-1) agar masuk review (D-21)
         if len(texts) == 1:
-            labels = np.array([0], dtype=int)
-            cluster_meta = {"0": {"label_teks": texts[0][:50], "kategori": "belum_terklasifikasi"}}
             return {
-                "labels": labels,
-                "cluster_meta": cluster_meta,
-                "n_clusters": 1,
-                "noise_count": 0,
+                "labels": np.array([-1], dtype=int),
+                "cluster_meta": {},
+                "n_clusters": 0,
+                "noise_count": 1,
             }
 
         # 1. Embedding
@@ -108,6 +110,48 @@ class AIPipeline:
             "n_clusters": n_clusters,
             "noise_count": noise_count,
         }
+
+    def match_existing(
+        self,
+        new_texts: List[str],
+        existing_clusters: Dict[str, List[str]],
+        threshold: float = 0.88,
+    ) -> Dict[int, str]:
+        """Cocokkan laporan baru ke klaster aktif yang sudah ada di sekolah yang sama.
+
+        Vektorisasi dilakukan bersama (existing + new) memakai `embed_method`
+        pipeline agar kosakata dan bobot TF-IDF konsisten.
+        """
+        if not new_texts or not existing_clusters:
+            return {}
+
+        corpus: List[str] = []
+        cluster_slices: Dict[str, Tuple[int, int]] = {}
+        for cluster_id, member_texts in existing_clusters.items():
+            non_empty = [t for t in member_texts if t and t.strip()]
+            if not non_empty:
+                continue
+            start = len(corpus)
+            corpus.extend(non_empty)
+            cluster_slices[cluster_id] = (start, len(corpus))
+
+        if not cluster_slices:
+            return {}
+
+        new_start = len(corpus)
+        corpus.extend(new_texts)
+
+        vectors = embed_texts(corpus, method=self.embed_method)
+        cluster_vectors = {
+            cid: vectors[s:e] for cid, (s, e) in cluster_slices.items()
+        }
+        new_vectors = vectors[new_start:]
+
+        return match_vectors_to_clusters(
+            new_vectors=new_vectors,
+            cluster_vectors=cluster_vectors,
+            threshold=threshold,
+        )
 
 
 # Default pipeline instance with optimal config

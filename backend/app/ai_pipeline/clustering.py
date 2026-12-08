@@ -105,3 +105,52 @@ def cluster_texts_adaptive(
 
     return final_labels
 
+
+def match_vectors_to_clusters(
+    new_vectors: np.ndarray,
+    cluster_vectors: dict[str, np.ndarray],
+    threshold: float = 0.88,
+) -> dict[int, str]:
+    """Cocokkan vektor laporan baru ke klaster aktif yang sudah ada (average cosine distance).
+
+    Konsisten dengan AgglomerativeClustering(metric="cosine", linkage="average",
+    distance_threshold=threshold): laporan baru menempel ke klaster dengan
+    rata-rata jarak kosinus terkecil bila nilainya < threshold.
+    Vektor nol dianggap berjarak 1.0 terhadap semua dokumen (tidak pernah cocok).
+    """
+    if new_vectors.shape[0] == 0 or not cluster_vectors:
+        return {}
+
+    new_norms = np.linalg.norm(new_vectors, axis=1, keepdims=True)
+    new_zero = new_norms[:, 0] == 0
+    new_unit = new_vectors / np.where(new_norms > 0, new_norms, 1.0)
+
+    best_dist = np.full(new_vectors.shape[0], np.inf, dtype=float)
+    best_cluster: list[Optional[str]] = [None] * new_vectors.shape[0]
+
+    for cluster_id, c_vecs in cluster_vectors.items():
+        if c_vecs.shape[0] == 0:
+            continue
+
+        c_norms = np.linalg.norm(c_vecs, axis=1, keepdims=True)
+        c_zero = c_norms[:, 0] == 0
+        c_unit = c_vecs / np.where(c_norms > 0, c_norms, 1.0)
+
+        sim = np.clip(new_unit @ c_unit.T, -1.0, 1.0)
+        if np.any(new_zero):
+            sim[new_zero, :] = 0.0
+        if np.any(c_zero):
+            sim[:, c_zero] = 0.0
+
+        avg_dist = (1.0 - sim).mean(axis=1)
+        for i, d in enumerate(avg_dist):
+            if d < threshold and d < best_dist[i]:
+                best_dist[i] = float(d)
+                best_cluster[i] = cluster_id
+
+    return {
+        i: cid
+        for i, cid in enumerate(best_cluster)
+        if cid is not None
+    }
+

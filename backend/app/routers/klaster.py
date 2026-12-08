@@ -1,7 +1,6 @@
 """F3.8, F3.9, F3.10 — AI Clustering & Klaster Verification Endpoints."""
 
 from datetime import datetime
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
 from sqlalchemy import select, func
@@ -14,7 +13,7 @@ from app.core.database import get_db
 from app.models.user import User
 from app.models.klaster import Klaster, StatusLog
 from app.models.laporan import Laporan
-from app.ai_pipeline.scoring import calculate_score_components, hitung_kondisi_dapodik
+from app.ai_pipeline.runner import process_school_clustering
 
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -29,12 +28,13 @@ require_verifikator = RoleChecker(["verifikator_dinas"])
 # F3.8 — POST /ai/cluster (Manual Clustering Trigger)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def run_clustering_sync(db: Session, force_reprocess: bool = False):
-    """Inline clustering logic (copied from scripts/run_clustering.py).
+def _run_clustering_with_stats(db: Session, force_reprocess: bool = False) -> dict[str, int]:
+    """Shared clustering + incremental attach orchestration untuk API endpoint.
 
     F4.7 (D-21): seleksi memakai `hasil_klasterisasi = 'belum_diproses'`
-    (bukan klaster_id IS NULL) dan noise HDBSCAN (-1) tidak lagi menjadi
-    record Klaster — hanya ditandai 'noise'.
+    dan noise (-1) tidak menjadi record Klaster — hanya ditandai 'noise'.
+    D-33: laporan baru yang cocok dengan klaster aktif di sekolah yang sama
+    ditempel secara incremental sebelum klasterisasi batch dijalankan.
     """
     if force_reprocess:
         stmt = select(Laporan)
@@ -42,93 +42,33 @@ def run_clustering_sync(db: Session, force_reprocess: bool = False):
             lap.klaster_id = None
             lap.hasil_klasterisasi = "belum_diproses"
         db.commit()
-    
+
     stmt = select(Laporan).where(Laporan.hasil_klasterisasi == "belum_diproses")
     laporan_list = db.execute(stmt).scalars().all()
-    
-    grouped = {}
+
+    grouped: dict[str, list[Laporan]] = {}
     for lap in laporan_list:
-        if lap.sekolah_npsn not in grouped:
-            grouped[lap.sekolah_npsn] = []
-        grouped[lap.sekolah_npsn].append(lap)
-    
-    total_created = 0
-    
+        grouped.setdefault(lap.sekolah_npsn, []).append(lap)
+
+    totals = {"created": 0, "attached": 0, "noise": 0}
     for sekolah_npsn, laps in grouped.items():
-        texts = [lap.deskripsi for lap in laps if lap.deskripsi]
-        if not texts:
-            # F4.7 fallback aman: tanpa teks tidak bisa pernah di-cluster.
-            for lap in laps:
-                lap.hasil_klasterisasi = "noise"
-            continue
-        
-        from app.ai_pipeline.pipeline import default_pipeline
-        result = default_pipeline.run(texts)
-        labels = result["labels"]
-        cluster_meta = result["cluster_meta"]
-        
-        klaster_map = {}
-        for idx, lap in enumerate(laps):
-            if lap.deskripsi:
-                cluster_id = int(labels[idx])
-                if cluster_id not in klaster_map:
-                    klaster_map[cluster_id] = []
-                klaster_map[cluster_id].append(lap)
-        
-        for cluster_id_int, laps_in_cluster in klaster_map.items():
-            # F4.7 (D-21): noise HDBSCAN (-1) TIDAK lagi jadi record Klaster.
-            if cluster_id_int == -1:
-                for lap in laps_in_cluster:
-                    lap.hasil_klasterisasi = "noise"
-                continue
+        stats = process_school_clustering(
+            db=db,
+            sekolah_npsn=sekolah_npsn,
+            laporan_list=laps,
+            enable_incremental=not force_reprocess,
+        )
+        totals["created"] += stats["created"]
+        totals["attached"] += stats["attached"]
+        totals["noise"] += stats["noise"]
 
-            cluster_id_str = str(cluster_id_int)
-            meta = cluster_meta.get(cluster_id_str, {})
-            label_teks = meta.get("label_teks", "")
-            kategori = meta.get("kategori", "belum_terklasifikasi")
-            
-            kondisi_laporan = [
-                {"kondisi_dilaporkan": lap.kondisi_dilaporkan}
-                for lap in laps_in_cluster
-            ]
-            
-            # DBG-021/022: agregasi Dapodik & komponen skor dari satu sumber
-            # (`scoring.py`) — tanpa hitung mundur `prioritas - votes`.
-            kondisi_dapodik = hitung_kondisi_dapodik(db, sekolah_npsn)
-
-            votes_count = len(laps_in_cluster)
-            skor_keparahan, skor_prioritas = calculate_score_components(
-                kondisi_laporan=kondisi_laporan,
-                kondisi_dapodik=kondisi_dapodik,
-                votes=votes_count,
-            )
-            
-            klaster = Klaster(
-                label=label_teks if label_teks else None,
-                kategori=kategori,
-                sekolah_npsn=sekolah_npsn,
-                skor_keparahan=Decimal(str(skor_keparahan)),
-                jumlah_vote_terhitung=votes_count,
-                skor_prioritas=Decimal(str(skor_prioritas)),
-                status_verifikasi="menunggu_verifikasi",
-            )
-            db.add(klaster)
-            db.flush()
-            
-            for lap in laps_in_cluster:
-                lap.klaster_id = klaster.id
-                lap.hasil_klasterisasi = "terklaster"
-            
-            total_created += 1
-        
-        # F4.7 fallback aman: laporan sekolah ini yang tidak masuk cluster
-        # mana pun (mis. deskripsi kosong) -> tandai noise.
-        for lap in laps:
-            if lap.hasil_klasterisasi == "belum_diproses":
-                lap.hasil_klasterisasi = "noise"
-    
     db.commit()
-    return total_created
+    return totals
+
+
+def run_clustering_sync(db: Session, force_reprocess: bool = False) -> int:
+    """Jalankan clustering + incremental attach; kembalikan jumlah klaster baru."""
+    return _run_clustering_with_stats(db, force_reprocess=force_reprocess)["created"]
 
 
 @router.post("/cluster")
@@ -139,12 +79,23 @@ async def trigger_clustering(
 ):
     """F3.8 — Trigger clustering job (manual/fallback)."""
     try:
-        total = run_clustering_sync(db, force_reprocess=force_reprocess)
-        record_pipeline_run("api", "ok", total, f"Created {total} klaster")
+        stats = _run_clustering_with_stats(db, force_reprocess=force_reprocess)
+        total = stats["created"]
+        attached = stats["attached"]
+        record_pipeline_run(
+            "api",
+            "ok",
+            total,
+            f"Created {total} klaster, attached {attached} laporan",
+        )
         return {
             "data": {
                 "klaster_created": total,
-                "message": f"Clustering triggered. Created {total} klaster.",
+                "laporan_attached": attached,
+                "message": (
+                    f"Clustering triggered. Created {total} klaster, "
+                    f"attached {attached} laporan."
+                ),
             }
         }
     except Exception as e:

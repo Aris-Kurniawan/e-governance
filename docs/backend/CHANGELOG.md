@@ -1792,6 +1792,21 @@ aturan AGENTS.md hanya saat diminta ("commit"). Sisa backlog: 50 label manual F4
    - `alembic heads` = 1 (`ba82717fb517`); kolom `status_penanganan` & tabel `laporan_status_log` ada.
    - `GET /laporan/perlu-review` → 200; pytest **175/175**.
 
+## 3.44 D-33 — Incremental Attach Laporan Susulan ke Klaster Aktif (2026-12-06) ✅ SELESAI
+
+**Perubahan:**
+1. **`backend/app/ai_pipeline/clustering.py` & `pipeline.py`:**
+   - Menambahkan `match_vectors_to_clusters()` dan `AIPipeline.match_existing()` berbasis *average cosine distance* (`threshold = 0.88`) yang konsisten dengan `AgglomerativeClustering` (D-31).
+2. **`backend/app/ai_pipeline/runner.py`:**
+   - Mengekstrak helper bersama `process_school_clustering()` untuk dipakai oleh router API maupun cron script tanpa duplikasi logika.
+   - Tahap 1 (*incremental attach*): mencocokkan laporan `belum_diproses` ke klaster terbuka di sekolah yang sama (`status_verifikasi != 'tidak_terverifikasi'` dan `status_penanganan` belum `selesai`/`tidak_dapat_ditindaklanjuti`), mengaitkan `klaster_id`, menambah bobot `jumlah_vote_terhitung`, dan menghitung ulang `skor_keparahan` + `skor_prioritas`.
+   - Tahap 2 (*batch clustering*): menjalankan `default_pipeline.run()` hanya pada sisa laporan yang belum cocok.
+3. **`backend/app/routers/klaster.py` & `backend/scripts/run_clustering.py`:**
+   - Keduanya memakai `process_school_clustering()`. `POST /ai/cluster` mengembalikan `klaster_created` dan `laporan_attached` (`force_reprocess=true` tetap me-reset penuh tanpa incremental attach).
+4. **Tests:**
+   - `tests/test_ai_pipeline.py`: `test_pipeline_match_existing_attaches_similar_and_skips_unrelated`.
+   - `tests/test_klaster.py`: `test_incremental_attach_laporan_ke_klaster_aktif` dan `test_incremental_attach_abaikan_klaster_selesai_dan_ditolak`.
+
  ## Catatan Terbuka
 
 - [ ] **F3.23 Fine-tuning Neural** — jika ingin meningkatkan performa neural di atas NMI 0.47–0.58, perlu fine-tuning IndoBERT/MiniLM dengan domain data.

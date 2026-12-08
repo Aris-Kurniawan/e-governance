@@ -553,6 +553,24 @@ Laporan warga yang dikategorikan noise oleh AI atau berdiri sebagai aduan tungga
    - `GET /laporan/{id}/riwayat-tindak-lanjut`: Terbuka untuk jajaran dinas dalam memantau jejak audit penanganan.
    - Guard validasi: Jika laporan sudah terasosiasi dengan `klaster_id`, pembaruan wajib dialihkan ke router klaster guna mencegah tumpang tindih status.
 
+---
+
+### D-33: Incremental Attach Laporan Susulan ke Klaster Aktif
+
+**Status:** ✅ Disetujui (06 Des 2026)
+
+**Konteks & Masalah:**
+Pipeline AI hanya menyeleksi laporan berstatus `hasil_klasterisasi = 'belum_diproses'`. Jika pada batch hari ke-1 sudah terbentuk klaster aktif (misalnya 2 laporan atap bocor di Sekolah A), lalu di hari ke-2 masuk 1 laporan susulan dengan topik dan sekolah yang sama, laporan susulan tersebut sebelumnya berdiri sendiri (`n = 1`) sehingga selalu berakhir menjadi `noise` di `/dinas/perlu-review` alih-alih bergabung ke klaster yang sudah ada.
+
+**Keputusan:**
+1. **Tahap Incremental Attach Sebelum Batch Clustering:**
+   - Setiap laporan baru (`belum_diproses`) dicocokkan terlebih dahulu terhadap klaster terbuka pada `sekolah_npsn` yang sama (`status_verifikasi != 'tidak_terverifikasi'` dan `status_penanganan` belum `selesai` / `tidak_dapat_ditindaklanjuti`).
+   - Kemiripan dihitung dengan *average cosine distance* TF-IDF terhadap anggota klaster aktif menggunakan ambang batas yang sama dengan D-31 (`distance_threshold = 0.88`).
+2. **Pembaruan Skor & Integritas Klaster:**
+   - Laporan yang cocok langsung diikat ke `klaster_id` lama (`hasil_klasterisasi = 'terklaster'`), menambah bobot `jumlah_vote_terhitung`, serta memicu hitung ulang `skor_keparahan` dan `skor_prioritas` (D-07).
+   - Laporan yang tidak cocok lanjut ke tahap klasterisasi batch normal (`cluster_texts_adaptive`).
+   - Mode `force_reprocess=true` tetap menonaktifkan *incremental attach* dan melakukan klasterisasi ulang penuh.
+
 
 
 
