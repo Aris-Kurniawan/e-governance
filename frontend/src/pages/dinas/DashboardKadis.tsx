@@ -16,7 +16,7 @@ import { useFetch } from "@/hooks/useFetch"
 import { listKlaster } from "@/lib/api/klaster"
 import { listSekolah } from "@/lib/api/sekolah"
 import { dashboardWilayah } from "@/lib/api/dashboard"
-import { statusDariSkor } from "@/lib/peta"
+import { isKoordinatValid, statusDariSkor } from "@/lib/peta"
 import { MapContainer, SeverityMarker, MapLegend } from "@/components/map"
 import CetakRingkasanEksekutif from "@/components/composite/CetakRingkasanEksekutif"
 
@@ -104,12 +104,30 @@ export default function DashboardKadis() {
   const koordinatSekolah = useMemo(() => {
     const map: Record<string, [number, number]> = {}
     for (const s of daftarSekolah) {
-      if (typeof s.lintang === "number" && typeof s.bujur === "number") {
-        map[s.npsn] = [s.lintang, s.bujur]
+      if (isKoordinatValid(s.lintang, s.bujur)) {
+        map[s.npsn] = [s.lintang as number, s.bujur as number]
       }
     }
     return map
   }, [daftarSekolah])
+
+  /** Satu pin per sekolah (skor tertinggi) hanya untuk sekolah dengan koordinat valid. */
+  const titikPetaValid = useMemo(() => {
+    const perNpsn = new Map<string, (typeof daftarKlaster)[number]>()
+    for (const k of daftarKlaster) {
+      if (!koordinatSekolah[k.sekolah_npsn]) continue
+      const existing = perNpsn.get(k.sekolah_npsn)
+      if (!existing || (k.skor_prioritas ?? 0) > (existing.skor_prioritas ?? 0)) {
+        perNpsn.set(k.sekolah_npsn, k)
+      }
+    }
+    return Array.from(perNpsn.values())
+  }, [daftarKlaster, koordinatSekolah])
+
+  const fitPoints = useMemo<[number, number][]>(
+    () => titikPetaValid.map((p) => koordinatSekolah[p.sekolah_npsn]!),
+    [titikPetaValid, koordinatSekolah],
+  )
 
   const auditPrioritasKbm = useMemo(
     () => [...daftarKlaster].sort((a, b) => (b.skor_prioritas ?? 0) - (a.skor_prioritas ?? 0)).slice(0, 5),
@@ -404,20 +422,19 @@ export default function DashboardKadis() {
               <div className="relative h-[280px] rounded-[14px] overflow-hidden border border-[#CBD5E1] dark:border-[#272B31]">
                 <MapContainer
                   center={[-7.1197, 112.4145]}
-                  zoom={11}
+                  zoom={12}
+                  fitPoints={fitPoints}
                   className="w-full h-full"
                   style={{ height: "100%", width: "100%" }}
                   scrollWheelZoom={false}
                 >
-                  {daftarKlaster
-                    .filter((k) => koordinatSekolah[k.sekolah_npsn] !== undefined)
-                    .map((point) => {
+                  {titikPetaValid.map((point) => {
                       const pos = koordinatSekolah[point.sekolah_npsn]!
                       const skor = point.skor_prioritas ?? 0
                       const namaSekolah = profilSekolah.get(point.sekolah_npsn)?.nama || point.sekolah_npsn
                       return (
                         <SeverityMarker
-                          key={point.klaster_id}
+                          key={point.sekolah_npsn}
                           id={point.klaster_id}
                           position={pos}
                           sekolah={namaSekolah}
@@ -431,7 +448,7 @@ export default function DashboardKadis() {
                   <MapLegend
                     position="bottomright"
                     title="SKOR PRIORITAS"
-                    totalPins={kpi.sekolahTerdaftar}
+                    totalPins={titikPetaValid.length}
                     clusterCount={kpi.klasterAktif}
                   />
                 </MapContainer>

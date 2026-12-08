@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
-import { useAuth } from "@/context/AuthContext"
 import { useFetch } from "@/hooks/useFetch"
 import PertanyaanKonfirmasi from "@/components/warga/PertanyaanKonfirmasi"
 import { riwayatLaporan, listLaporanPublik } from "@/lib/api/laporan"
@@ -25,7 +24,6 @@ import {
   Globe2,
   UserCheck,
   ThumbsUp,
-  Building2,
   Check,
   ChevronDown,
   XCircle,
@@ -272,7 +270,6 @@ function PengerjaanTracker({ pengerjaan }: { pengerjaan: InfoStatusPengerjaan })
 }
 
 export default function RiwayatLaporan() {
-  const { user } = useAuth()
   const loggedIn = isLoggedIn()
 
   // Mode utama: "publik" (Riwayat Laporan Publik) vs "pribadi" (Laporan Pribadi)
@@ -474,36 +471,6 @@ export default function RiwayatLaporan() {
     <div className="bg-[#F8FAFC] min-h-screen pb-16">
       {/* ── Mobile Breadcrumb (mobile only) ── */}
       <MobileBreadcrumb items={[{ label: "Beranda", to: "/" }, { label: "Riwayat Laporan" }]} />
-
-      {/* ── Top Header Strip (desktop only) ── */}
-      <div className="hidden sm:block border-b border-slate-200/80 bg-white py-2.5 text-xs">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between flex-wrap gap-2 text-slate-500">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-800 tracking-wider uppercase text-[11px]">
-              REGISTRI TRANSPARANSI PUBLIK SIMAKIS
-            </span>
-            <span className="text-slate-300">|</span>
-            <span>KECAMATAN LAMONGAN</span>
-          </div>
-          {loggedIn ? (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-              <CheckCircle2 className="h-3 w-3" /> SESI AKTIF &middot; {user?.nama ?? "Warga Terdaftar"}
-            </span>
-          ) : (
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-                <Globe2 className="h-3 w-3 text-blue-600" /> MODE TRANSPARANSI PUBLIK
-              </span>
-              <Link
-                to="/login?redirect=%2Flaporan%2Friwayat"
-                className="text-[11px] font-bold text-[#0B3052] hover:underline"
-              >
-                Masuk Akun
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-6 w-full overflow-x-hidden">
         {/* ── Main Header Card ── */}
@@ -758,7 +725,7 @@ export default function RiwayatLaporan() {
                       >
                         {/* Top Header Card */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                          <div className="flex items-center gap-1.5 flex-wrap">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-mono font-bold text-slate-900 text-xs sm:text-sm">
                               {k.klaster_id}
                             </span>
@@ -768,28 +735,17 @@ export default function RiwayatLaporan() {
                               <span className="h-1.5 w-1.5 rounded-full bg-current" />
                               {stVerif.label}
                             </span>
-                            <span className={`rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-bold border flex items-center gap-1.5 ${pengerjaan.badgeStyle}`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${pengerjaan.dotStyle}`} />
-                              {pengerjaan.label}
-                            </span>
                           </div>
 
-                          <div className="flex items-center gap-2 text-xs">
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700 font-semibold uppercase tracking-wider text-[10px]">
-                              {k.kategori.replace(/_/g, " ")}
-                            </span>
-                          </div>
+                          <span className="text-[11px] font-semibold text-blue-600 uppercase tracking-wider shrink-0">
+                            {k.kategori.replace(/_/g, " ")}
+                          </span>
                         </div>
 
                         {/* Info Sekolah & Isu */}
                         <div>
-                          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-mono mb-1">
-                            <Building2 className="h-3.5 w-3.5 text-[#0B3052]" />
-                            <span>NPSN: {k.sekolah_npsn}</span>
-                            <span>&middot;</span>
-                            <span className="rounded bg-slate-100 px-1.5 py-0.2 font-bold text-slate-700">
-                              {profil?.jenjang ?? "Sekolah"}
-                            </span>
+                          <div className="text-xs text-slate-500 font-mono mb-1">
+                            {profil?.jenjang ?? "Sekolah"} &middot; NPSN {k.sekolah_npsn}
                           </div>
                           <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
                             {profil?.nama ?? "Sekolah"} &mdash; {k.label ?? "Klaster Isu Sarpras"}
@@ -797,7 +753,7 @@ export default function RiwayatLaporan() {
                         </div>
 
                         {/* Skor & Partisipasi Suara */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-slate-50 p-2.5 sm:p-3 rounded-xl border border-slate-100 text-xs">
+                        <div className="grid grid-cols-2 gap-3 bg-slate-50 p-2.5 sm:p-3 rounded-xl border border-slate-100 text-xs">
                           <div>
                             <span className="text-[10px] sm:text-[11px] text-slate-400 block font-medium">Skor Prioritas</span>
                             <span className="text-sm sm:text-base font-bold text-[#0B3052] tabular-nums">
@@ -805,12 +761,6 @@ export default function RiwayatLaporan() {
                             </span>
                           </div>
                           <div>
-                            <span className="text-[10px] sm:text-[11px] text-slate-400 block font-medium">Skor Keparahan</span>
-                            <span className="text-sm sm:text-base font-bold text-rose-700 tabular-nums">
-                              {k.skor_keparahan ?? "—"}
-                            </span>
-                          </div>
-                          <div className="col-span-2 sm:col-span-1">
                             <span className="text-[10px] sm:text-[11px] text-slate-400 block font-medium">Dukungan Warga</span>
                             <span className="text-sm sm:text-base font-bold text-emerald-700 tabular-nums flex items-center gap-1">
                               <ThumbsUp className="h-3.5 w-3.5" /> {k.jumlah_vote_terhitung ?? 0} suara
@@ -822,15 +772,12 @@ export default function RiwayatLaporan() {
                         <PengerjaanTracker pengerjaan={pengerjaan} />
 
                         {/* Footer Actions */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100 text-xs">
-                          <span className="text-slate-400 text-[11px]">
-                            Teragregasi dari aduan terverifikasi
-                          </span>
+                        <div className="flex justify-end pt-2 border-t border-slate-100 text-xs">
                           <Link
                             to={`/klaster/${k.klaster_id}`}
                             className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto rounded-xl bg-[#0B3052] hover:bg-[#07213A] text-white font-semibold px-4 py-2.5 sm:py-2 text-xs shadow-xs transition-all whitespace-nowrap"
                           >
-                            Lihat Detail Klaster &amp; Dukung <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                            Detail &amp; Dukung <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                           </Link>
                         </div>
                       </div>
@@ -849,17 +796,13 @@ export default function RiwayatLaporan() {
                     >
                       {/* Top Header Card */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-bold text-slate-900 text-xs sm:text-sm">
                             {m.tracking_id}
                           </span>
                           <span className="rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-bold border flex items-center gap-1 bg-emerald-50 text-emerald-800 border-emerald-200">
                             <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                            Terverifikasi Dinas (Aduan Mandiri)
-                          </span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-bold border flex items-center gap-1.5 ${pengerjaan.badgeStyle}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${pengerjaan.dotStyle}`} />
-                            {pengerjaan.label}
+                            Terverifikasi Dinas
                           </span>
                         </div>
 
@@ -874,13 +817,8 @@ export default function RiwayatLaporan() {
 
                       {/* Info Sekolah & Fasilitas */}
                       <div>
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-mono mb-1">
-                          <Building2 className="h-3.5 w-3.5 text-[#0B3052]" />
-                          <span>NPSN: {m.sekolah_npsn}</span>
-                          <span>&middot;</span>
-                          <span className="rounded bg-slate-100 px-1.5 py-0.2 font-bold text-slate-700">
-                            {profil?.jenjang ?? "Sekolah"}
-                          </span>
+                        <div className="text-xs text-slate-500 font-mono mb-1">
+                          {profil?.jenjang ?? "Sekolah"} &middot; NPSN {m.sekolah_npsn}
                         </div>
                         <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
                           {profil?.nama ?? "Sekolah"} &mdash; {m.fasilitas_terkait ?? "Fasilitas Sarpras"}
@@ -904,17 +842,6 @@ export default function RiwayatLaporan() {
 
                       {/* Tracker Alur Pengerjaan */}
                       <PengerjaanTracker pengerjaan={pengerjaan} />
-
-                      {/* Footer Info Transparansi */}
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-100/60">
-                        <span className="flex items-center gap-1.5 text-emerald-700 font-semibold">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                          Divalidasi keabsahannya oleh Dinas Pendidikan (D-21)
-                        </span>
-                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-mono text-slate-500">
-                          Non-Klaster
-                        </span>
-                      </div>
                     </div>
                   </ScrollReveal>
                 )
@@ -1122,7 +1049,7 @@ export default function RiwayatLaporan() {
                         >
                           {/* Top Header Card: Tracking ID & Status di Atas */}
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                            <div className="flex items-center gap-1.5 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-mono font-bold text-slate-900 text-xs sm:text-sm">
                                 {item.tracking_id}
                               </span>
@@ -1135,10 +1062,6 @@ export default function RiwayatLaporan() {
                                   <span className="h-1.5 w-1.5 rounded-full bg-current" />
                                 )}
                                 {status.label}
-                              </span>
-                              <span className={`rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-bold border flex items-center gap-1.5 ${pengerjaan.badgeStyle}`}>
-                                <span className={`h-1.5 w-1.5 rounded-full ${pengerjaan.dotStyle}`} />
-                                {pengerjaan.label}
                               </span>
                               {/* F4.13 T4 — penanda konfirmasi severity (§4.4) */}
                               {item.konfirmasi_perlu_dijawab && (
@@ -1155,7 +1078,7 @@ export default function RiwayatLaporan() {
                                 </span>
                               )}
                             </div>
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-slate-700 shrink-0">
+                            <span className="text-[11px] font-semibold text-slate-500 shrink-0">
                               {item.kondisi_dilaporkan
                                 ? `Kondisi: ${KONDISI_LABEL[item.kondisi_dilaporkan] ?? item.kondisi_dilaporkan}`
                                 : "Kondisi tidak disebutkan"}
@@ -1165,15 +1088,10 @@ export default function RiwayatLaporan() {
                           {/* Info Sekolah & Fasilitas */}
                           <div>
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 font-mono mb-1">
-                              <Building2 className="h-3.5 w-3.5 text-[#0B3052]" />
-                              <span>NPSN: {item.sekolah_npsn}</span>
-                              <span>&middot;</span>
-                              <span className="rounded bg-slate-100 px-1.5 py-0.2 font-bold text-slate-700">
-                                {profil?.jenjang ?? "Sekolah"}
-                              </span>
+                              <span>{profil?.jenjang ?? "Sekolah"} &middot; NPSN {item.sekolah_npsn}</span>
                               <span>&middot;</span>
                               <span className="text-slate-400 font-sans">
-                                Diajukan: {formatTanggal(item.created_at)}
+                                Diajukan {formatTanggal(item.created_at)}
                               </span>
                             </div>
                             <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">

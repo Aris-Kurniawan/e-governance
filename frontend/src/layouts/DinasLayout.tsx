@@ -365,8 +365,15 @@ export default function DinasLayout() {
       <div className="overflow-y-auto flex-1 space-y-5">
         {/* Brand Header */}
         <Link to="/dinas/dashboard" className="flex items-center gap-3 px-1 pt-1">
-          <div className="h-[38px] w-[38px] rounded-[12px] bg-[#0B3052] dark:bg-[#2264E6] text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs">
-            S
+          <div className="h-[38px] w-[38px] rounded-[12px] bg-white border border-slate-200/80 dark:border-[#272B31] flex items-center justify-center p-1 shrink-0 shadow-xs overflow-hidden">
+            <img
+              src="/logo-simakis-icon.png"
+              alt="Logo SIMAKIS"
+              className="h-full w-full object-contain rounded-[8px]"
+              onError={(e) => {
+                e.currentTarget.src = "/logo-simakis.png"
+              }}
+            />
           </div>
           <div className="leading-tight min-w-0">
             <span className="font-extrabold text-[#0B3052] dark:text-[#F3F4F6] text-base tracking-tight block">

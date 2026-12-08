@@ -65,7 +65,7 @@ export default function PublicLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
 
-  // Deteksi scroll untuk efek animasi sticky navbar
+  // Deteksi scroll untuk efek animasi sticky navba
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 15)
@@ -111,17 +111,15 @@ export default function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white w-full max-w-full overflow-x-clip">
       {/* ── Header ── */}
-      <header
-        className={`sticky top-0 z-40 border-b transition-all duration-300 ease-out ${
-          isScrolled
-            ? "border-slate-200/90 bg-white/90 backdrop-blur-md shadow-md shadow-slate-950/5 py-0"
-            : "border-slate-100 bg-white/95 backdrop-blur-md py-0.5 sm:py-1"
-        }`}
+      <heade
+        className={`sticky top-0 z-40 border-b transition-all duration-300 ease-out ${isScrolled
+          ? "border-slate-200/90 bg-white/90 backdrop-blur-md shadow-md shadow-slate-950/5 py-0"
+          : "border-slate-100 bg-white/95 backdrop-blur-md py-0.5 sm:py-1"
+          }`}
       >
         <div
-          className={`flex w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:px-12 transition-all duration-300 ${
-            isScrolled ? "h-14 sm:h-16" : "h-16 sm:h-20"
-          }`}
+          className={`flex w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:px-12 transition-all duration-300 ${isScrolled ? "h-14 sm:h-16" : "h-16 sm:h-20"
+            }`}
         >
           {/* Logo (Pojok Kiri dengan Margin Responsif) */}
           <Link to="/" className="flex items-center gap-2.5 sm:gap-3 shrink-0">
@@ -146,9 +144,8 @@ export default function PublicLayout() {
             <NavLink to="/" label="Home" active={location.pathname === "/"} dataCoachmark="nav-home" />
             <NavLink to="/laporan/wilayah" label="Dashboard Wilayah" active={location.pathname === "/laporan/wilayah"} dataCoachmark="nav-wilayah" />
             <NavLink to="/klaster" label="Klaster Isu" active={location.pathname.startsWith("/klaster")} dataCoachmark="nav-klaster" />
-            <NavLink to="/sekolah" label="Direktori Sekolah" active={location.pathname === "/sekolah"} dataCoachmark="nav-sekolah" />
+            <NavLink to="/sekolah" label="Direktori Sekolah" active={location.pathname.startsWith("/sekolah")} dataCoachmark="nav-sekolah" />
             <NavLink to="/laporan/riwayat" label="Riwayat Laporan" active={location.pathname === "/laporan/riwayat"} dataCoachmark="nav-riwayat" />
-            <NavLink to="/tentang" label="Tentang Data" active={location.pathname === "/tentang"} dataCoachmark="nav-tentang" />
           </nav>
 
           {/* Right Area: Buat Laporan, Akun Warga & Hamburger Toggle (Pojok Kanan dengan Margin Responsif) */}
@@ -170,149 +167,148 @@ export default function PublicLayout() {
                 )}
 
                 <div className="relative shrink-0" ref={accountContainerRef} data-coachmark="user-menu">
-                <button
-                  type="button"
-                  onClick={() => setIsAccountOpen((prev) => !prev)}
-                  title={user?.nama || "Menu Akun"}
-                  className={`flex items-center gap-2 sm:gap-2.5 rounded-xl border px-2.5 sm:px-3 py-1.5 transition-colors cursor-pointer shrink-0 select-none ${
-                    isAccountOpen
+                  <button
+                    type="button"
+                    onClick={() => setIsAccountOpen((prev) => !prev)}
+                    title={user?.nama || "Menu Akun"}
+                    className={`flex items-center gap-2 sm:gap-2.5 rounded-xl border px-2.5 sm:px-3 py-1.5 transition-colors cursor-pointer shrink-0 select-none ${isAccountOpen
                       ? "bg-slate-100 border-slate-300"
                       : "bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
-                  }`}
-                >
-                  <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-[#0B3052] text-xs font-bold text-white shadow-xs shrink-0">
-                    {user?.nama?.charAt(0) || "U"}
-                  </div>
-                  <div className="leading-tight text-left min-w-0 hidden sm:block">
-                    <span className="text-xs font-bold text-slate-900 block truncate max-w-[130px] sm:max-w-[150px] md:max-w-[170px] lg:max-w-[190px] xl:max-w-[220px]">
-                      {user?.nama}
-                    </span>
-                    <span className="text-[10px] text-blue-700 font-semibold block truncate">
-                      {roleLabel ?? "Warga Terdaftar"}
-                    </span>
-                  </div>
-                  <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0 hidden sm:block" />
-                </button>
+                      }`}
+                  >
+                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-[#0B3052] text-xs font-bold text-white shadow-xs shrink-0">
+                      {user?.nama?.charAt(0) || "U"}
+                    </div>
+                    <div className="leading-tight text-left min-w-0 hidden sm:block">
+                      <span className="text-xs font-bold text-slate-900 block truncate max-w-[130px] sm:max-w-[150px] md:max-w-[170px] lg:max-w-[190px] xl:max-w-[220px]">
+                        {user?.nama}
+                      </span>
+                      <span className="text-[10px] text-blue-700 font-semibold block truncate">
+                        {roleLabel ?? "Warga Terdaftar"}
+                      </span>
+                    </div>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0 hidden sm:block" />
+                  </button>
 
-                {/* Account Flyout Dropdown Desktop */}
-                {isAccountOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/90 z-50 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150 divide-y divide-slate-100">
-                    {/* Profile Card Header */}
-                    <div className="p-4 bg-slate-50/90">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-[#0B3052] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
-                          {user?.nama?.charAt(0) || "U"}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <h3 className="font-bold text-xs text-slate-900 truncate">{user?.nama}</h3>
-                            <span className="rounded bg-blue-100 text-[#0B3052] text-[9px] font-bold px-1.5 py-0.2 shrink-0">
-                              Warga
-                            </span>
+                  {/* Account Flyout Dropdown Desktop */}
+                  {isAccountOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/90 z-50 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150 divide-y divide-slate-100">
+                      {/* Profile Card Header */}
+                      <div className="p-4 bg-slate-50/90">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-xl bg-[#0B3052] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
+                            {user?.nama?.charAt(0) || "U"}
                           </div>
-                          <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <h3 className="font-bold text-xs text-slate-900 truncate">{user?.nama}</h3>
+                              <span className="rounded bg-blue-100 text-[#0B3052] text-[9px] font-bold px-1.5 py-0.2 shrink-0">
+                                Warga
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[10px]">
+                          <span className="text-slate-500 font-medium">Status Akun:</span>
+                          {(() => {
+                            const meta =
+                              STATUS_VERIFIKASI_META[user?.status_verifikasi ?? "menunggu"] ??
+                              STATUS_VERIFIKASI_META.menunggu
+                            return (
+                              <span
+                                className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-full border ${meta.bg} ${meta.text} ${meta.border}`}
+                              >
+                                <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                                {meta.label}
+                              </span>
+                            )
+                          })()}
                         </div>
                       </div>
 
-                      <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[10px]">
-                        <span className="text-slate-500 font-medium">Status Akun:</span>
-                        {(() => {
-                          const meta =
-                            STATUS_VERIFIKASI_META[user?.status_verifikasi ?? "menunggu"] ??
-                            STATUS_VERIFIKASI_META.menunggu
-                          return (
-                            <span
-                              className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-full border ${meta.bg} ${meta.text} ${meta.border}`}
-                            >
-                              <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
-                              {meta.label}
-                            </span>
-                          )
-                        })()}
+                      {/* Navigation Actions */}
+                      <div className="p-2 space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsAccountOpen(false)
+                            navigate("/laporan/baru")
+                          }}
+                          className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-[#0B3052] bg-blue-50/50 hover:bg-blue-50 flex items-center justify-between transition-colors cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <PlusCircle className="h-4 w-4 text-[#0B3052]" />
+                            <span>Buat Laporan Baru</span>
+                          </div>
+                          <ArrowRight className="h-3 w-3 text-blue-400 group-hover:text-[#0B3052] transition-transform group-hover:translate-x-0.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsAccountOpen(false)
+                            navigate(dashboardTarget)
+                          }}
+                          className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-between transition-colors cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <LayoutDashboard className="h-4 w-4 text-slate-400 group-hover:text-[#0B3052]" />
+                            <span>{isDinasStaff ? "Dashboard Dinas" : "Dashboard Wilayah"}</span>
+                          </div>
+                          <ArrowRight className="h-3 w-3 text-slate-300 group-hover:text-slate-600 transition-transform group-hover:translate-x-0.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsAccountOpen(false)
+                            navigate("/laporan/riwayat")
+                          }}
+                          className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-between transition-colors cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <History className="h-4 w-4 text-slate-400 group-hover:text-[#0B3052]" />
+                            <span>Riwayat Laporan</span>
+                          </div>
+                          <ArrowRight className="h-3 w-3 text-slate-300 group-hover:text-slate-600 transition-transform group-hover:translate-x-0.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsAccountOpen(false)
+                            window.dispatchEvent(new CustomEvent("open-simakis-coachmarks"))
+                          }}
+                          className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-blue-700 hover:bg-blue-50/80 flex items-center justify-between transition-colors cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <Sparkles className="h-4 w-4 text-blue-600" />
+                            <span>Tur Panduan Fitur</span>
+                          </div>
+                          <ArrowRight className="h-3 w-3 text-blue-400 group-hover:translate-x-0.5 transition-transform" />
+                        </button>
+                      </div>
+
+                      {/* Logout Button */}
+                      <div className="p-2 bg-slate-50/60">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsAccountOpen(false)
+                            logout()
+                          }}
+                          className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <LogOut className="h-4 w-4" />
+                          <span>Keluar dari Akun</span>
+                        </button>
                       </div>
                     </div>
-
-                    {/* Navigation Actions */}
-                    <div className="p-2 space-y-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsAccountOpen(false)
-                          navigate("/laporan/baru")
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-[#0B3052] bg-blue-50/50 hover:bg-blue-50 flex items-center justify-between transition-colors cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <PlusCircle className="h-4 w-4 text-[#0B3052]" />
-                          <span>Buat Laporan Baru</span>
-                        </div>
-                        <ArrowRight className="h-3 w-3 text-blue-400 group-hover:text-[#0B3052] transition-transform group-hover:translate-x-0.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsAccountOpen(false)
-                          navigate(dashboardTarget)
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-between transition-colors cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <LayoutDashboard className="h-4 w-4 text-slate-400 group-hover:text-[#0B3052]" />
-                          <span>{isDinasStaff ? "Dashboard Dinas" : "Dashboard Wilayah"}</span>
-                        </div>
-                        <ArrowRight className="h-3 w-3 text-slate-300 group-hover:text-slate-600 transition-transform group-hover:translate-x-0.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsAccountOpen(false)
-                          navigate("/laporan/riwayat")
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-between transition-colors cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <History className="h-4 w-4 text-slate-400 group-hover:text-[#0B3052]" />
-                          <span>Riwayat Laporan</span>
-                        </div>
-                        <ArrowRight className="h-3 w-3 text-slate-300 group-hover:text-slate-600 transition-transform group-hover:translate-x-0.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsAccountOpen(false)
-                          window.dispatchEvent(new CustomEvent("open-simakis-coachmarks"))
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-blue-700 hover:bg-blue-50/80 flex items-center justify-between transition-colors cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <Sparkles className="h-4 w-4 text-blue-600" />
-                          <span>Tur Panduan Fitur</span>
-                        </div>
-                        <ArrowRight className="h-3 w-3 text-blue-400 group-hover:translate-x-0.5 transition-transform" />
-                      </button>
-                    </div>
-
-                    {/* Logout Button */}
-                    <div className="p-2 bg-slate-50/60">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsAccountOpen(false)
-                          logout()
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        <span>Keluar dari Akun</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </>
+                  )}
+                </div>
+              </>
             ) : (
               <div className="hidden sm:flex items-center gap-2.5" data-coachmark="user-menu">
                 <Button asChild variant="ghost" size="sm" className="text-slate-700 hover:text-slate-900 text-xs font-semibold cursor-pointer">
@@ -352,143 +348,143 @@ export default function PublicLayout() {
             className="absolute left-0 top-0 h-full w-[85vw] max-w-sm bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300"
             onClick={(e) => e.stopPropagation()}
           >
-              {/* Header panel: logo + avatar + tombol X */}
-              <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 shrink-0">
-                <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMobileMenuOpen(false)}>
-                  <div className="h-8 w-8 rounded-full bg-white border border-slate-200/80 flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
-                    <img
-                      src="/logo-simakis-icon.png"
-                      alt="Logo SIMAKIS"
-                      className="h-full w-full object-contain rounded-full"
-                      onError={(e) => { e.currentTarget.src = "/logo-simakis.png" }}
-                    />
-                  </div>
-                  <div className="leading-tight">
-                    <span className="text-sm font-extrabold text-[#0B3052] tracking-tight">SIMAKIS</span>
-                    <span className="block text-[10px] font-medium text-slate-400">Kec. Lamongan</span>
-                  </div>
-                </Link>
-                <div className="flex items-center gap-2">
-                  {isAuthenticated && user && (
-                    <div className="h-7 w-7 rounded-lg bg-[#0B3052] text-white font-bold text-[11px] flex items-center justify-center shrink-0">
-                      {user.nama?.charAt(0) || "U"}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer"
-                    aria-label="Tutup menu"
-                  >
-                    <X className="h-4 w-4 text-slate-600" />
-                  </button>
+            {/* Header panel: logo + avatar + tombol X */}
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 shrink-0">
+              <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMobileMenuOpen(false)}>
+                <div className="h-8 w-8 rounded-full bg-white border border-slate-200/80 flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+                  <img
+                    src="/logo-simakis-icon.png"
+                    alt="Logo SIMAKIS"
+                    className="h-full w-full object-contain rounded-full"
+                    onError={(e) => { e.currentTarget.src = "/logo-simakis.png" }}
+                  />
                 </div>
-              </div>
-
-              {/* Kartu profil jika sudah login */}
-              {isAuthenticated && user && (
-                <div className="mx-4 my-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="h-9 w-9 rounded-lg bg-[#0B3052] text-white font-bold text-xs flex items-center justify-center shrink-0">
-                      {user.nama?.charAt(0) || "U"}
-                    </div>
-                    <div className="min-w-0">
-                      <span className="font-bold text-xs text-slate-900 block truncate">{user.nama}</span>
-                      <span className="text-[10px] text-slate-500 block truncate">{user.email}</span>
-                    </div>
-                  </div>
-                  <span className="rounded-lg bg-blue-100 text-[#0B3052] text-[10px] font-bold px-2 py-0.5 shrink-0">
-                    {roleLabel ?? "Warga"}
-                  </span>
+                <div className="leading-tight">
+                  <span className="text-sm font-extrabold text-[#0B3052] tracking-tight">SIMAKIS</span>
+                  <span className="block text-[10px] font-medium text-slate-400">Kec. Lamongan</span>
                 </div>
-              )}
-
-              {/* Daftar menu — scrollable */}
-              <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 block mb-2">
-                  Menu Utama
-                </span>
-                <MobileNavLink
-                  to="/"
-                  label="Home / Beranda"
-                  icon={<Home className="h-4 w-4" />}
-                  active={location.pathname === "/"}
-                />
-                <MobileNavLink
-                  to="/laporan/wilayah"
-                  label="Dashboard Wilayah"
-                  icon={<BarChart2 className="h-4 w-4" />}
-                  active={location.pathname === "/laporan/wilayah"}
-                />
-                <MobileNavLink
-                  to="/klaster"
-                  label="Klaster Isu Sarpras"
-                  icon={<FolderOpen className="h-4 w-4" />}
-                  active={location.pathname.startsWith("/klaster")}
-                />
-                <MobileNavLink
-                  to="/sekolah"
-                  label="Direktori Sekolah"
-                  icon={<School className="h-4 w-4" />}
-                  active={location.pathname === "/sekolah"}
-                />
-                <MobileNavLink
-                  to="/laporan/riwayat"
-                  label="Riwayat Laporan Publik"
-                  icon={<FileText className="h-4 w-4" />}
-                  active={location.pathname === "/laporan/riwayat"}
-                />
-                <MobileNavLink
-                  to="/tentang"
-                  label="Tentang Data"
-                  icon={<Info className="h-4 w-4" />}
-                  active={location.pathname === "/tentang"}
-                />
-              </div>
-
-              {/* Tombol aksi di bagian bawah */}
-              <div className="px-4 pb-6 pt-3 border-t border-slate-100 space-y-2 shrink-0">
-                {isAuthenticated ? (
-                  <>
-                    <Button
-                      asChild
-                      className="w-full bg-[#0B3052] hover:bg-[#07213A] text-white font-semibold text-xs h-11 rounded-xl justify-center shadow-xs cursor-pointer"
-                    >
-                      <Link
-                        to="/laporan/baru"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className="flex items-center gap-2"
-                      >
-                        <PlusCircle className="h-4 w-4" />
-                        <span>Buat Laporan Baru</span>
-                      </Link>
-                    </Button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMobileMenuOpen(false)
-                        logout()
-                      }}
-                      className="w-full h-11 rounded-xl text-xs font-bold text-rose-600 bg-rose-50/80 hover:bg-rose-100 flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      <span>Keluar dari Akun</span>
-                    </button>
-                  </>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button asChild variant="outline" className="w-full text-xs font-semibold h-11 rounded-xl border-slate-200">
-                      <Link to="/login">Masuk</Link>
-                    </Button>
-                    <Button asChild className="w-full bg-[#0B3052] hover:bg-[#07213A] text-white text-xs font-semibold h-11 rounded-xl shadow-xs">
-                      <Link to="/registrasi">Daftar Akun</Link>
-                    </Button>
+              </Link>
+              <div className="flex items-center gap-2">
+                {isAuthenticated && user && (
+                  <div className="h-7 w-7 rounded-lg bg-[#0B3052] text-white font-bold text-[11px] flex items-center justify-center shrink-0">
+                    {user.nama?.charAt(0) || "U"}
                   </div>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+                  aria-label="Tutup menu"
+                >
+                  <X className="h-4 w-4 text-slate-600" />
+                </button>
               </div>
             </div>
+
+            {/* Kartu profil jika sudah login */}
+            {isAuthenticated && user && (
+              <div className="mx-4 my-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-9 w-9 rounded-lg bg-[#0B3052] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    {user.nama?.charAt(0) || "U"}
+                  </div>
+                  <div className="min-w-0">
+                    <span className="font-bold text-xs text-slate-900 block truncate">{user.nama}</span>
+                    <span className="text-[10px] text-slate-500 block truncate">{user.email}</span>
+                  </div>
+                </div>
+                <span className="rounded-lg bg-blue-100 text-[#0B3052] text-[10px] font-bold px-2 py-0.5 shrink-0">
+                  {roleLabel ?? "Warga"}
+                </span>
+              </div>
+            )}
+
+            {/* Daftar menu — scrollable */}
+            <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 block mb-2">
+                Menu Utama
+              </span>
+              <MobileNavLink
+                to="/"
+                label="Home / Beranda"
+                icon={<Home className="h-4 w-4" />}
+                active={location.pathname === "/"}
+              />
+              <MobileNavLink
+                to="/laporan/wilayah"
+                label="Dashboard Wilayah"
+                icon={<BarChart2 className="h-4 w-4" />}
+                active={location.pathname === "/laporan/wilayah"}
+              />
+              <MobileNavLink
+                to="/klaster"
+                label="Klaster Isu Sarpras"
+                icon={<FolderOpen className="h-4 w-4" />}
+                active={location.pathname.startsWith("/klaster")}
+              />
+              <MobileNavLink
+                to="/sekolah"
+                label="Direktori Sekolah"
+                icon={<School className="h-4 w-4" />}
+                active={location.pathname.startsWith("/sekolah")}
+              />
+              <MobileNavLink
+                to="/laporan/riwayat"
+                label="Riwayat Laporan Publik"
+                icon={<FileText className="h-4 w-4" />}
+                active={location.pathname === "/laporan/riwayat"}
+              />
+              <MobileNavLink
+                to="/tentang"
+                label="Tentang Data"
+                icon={<Info className="h-4 w-4" />}
+                active={location.pathname === "/tentang"}
+              />
+            </div>
+
+            {/* Tombol aksi di bagian bawah */}
+            <div className="px-4 pb-6 pt-3 border-t border-slate-100 space-y-2 shrink-0">
+              {isAuthenticated ? (
+                <>
+                  <Button
+                    asChild
+                    className="w-full bg-[#0B3052] hover:bg-[#07213A] text-white font-semibold text-xs h-11 rounded-xl justify-center shadow-xs cursor-pointer"
+                  >
+                    <Link
+                      to="/laporan/baru"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="flex items-center gap-2"
+                    >
+                      <PlusCircle className="h-4 w-4" />
+                      <span>Buat Laporan Baru</span>
+                    </Link>
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false)
+                      logout()
+                    }}
+                    className="w-full h-11 rounded-xl text-xs font-bold text-rose-600 bg-rose-50/80 hover:bg-rose-100 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span>Keluar dari Akun</span>
+                  </button>
+                </>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button asChild variant="outline" className="w-full text-xs font-semibold h-11 rounded-xl border-slate-200">
+                    <Link to="/login">Masuk</Link>
+                  </Button>
+                  <Button asChild className="w-full bg-[#0B3052] hover:bg-[#07213A] text-white text-xs font-semibold h-11 rounded-xl shadow-xs">
+                    <Link to="/registrasi">Daftar Akun</Link>
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
-        )}
+        </div>
+      )}
 
       {/* ── Main ── */}
       <main className="flex-1 w-full max-w-full overflow-x-clip">
@@ -586,11 +582,10 @@ function NavLink({
     <Link
       to={to}
       data-coachmark={dataCoachmark}
-      className={`nav-link-animated whitespace-nowrap rounded-lg px-2 lg:px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-medium transition-all duration-200 ${
-        active
-          ? "bg-[#0B3052] text-white shadow-xs font-semibold scale-100"
-          : "text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 hover:scale-[1.03]"
-      }`}
+      className={`nav-link-animated whitespace-nowrap rounded-lg px-2 lg:px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-medium transition-all duration-200 ${active
+        ? "bg-[#0B3052] text-white shadow-xs font-semibold scale-100"
+        : "text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 hover:scale-[1.03]"
+        }`}
     >
       {label}
     </Link>
@@ -611,11 +606,10 @@ function MobileNavLink({
   return (
     <Link
       to={to}
-      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
-        active
-          ? "bg-[#0B3052] text-white"
-          : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-      }`}
+      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${active
+        ? "bg-[#0B3052] text-white"
+        : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+        }`}
     >
       <span className={active ? "text-white" : "text-slate-400"}>{icon}</span>
       <span>{label}</span>

@@ -8,9 +8,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Info,
-  ShieldCheck,
   ArrowRight,
-  HelpCircle,
   X,
   ChevronLeft,
   ChevronRight,
@@ -164,19 +162,6 @@ export default function Direktori() {
     <div className="bg-[#F8FAFC] min-h-screen pb-14">
       {/* Mobile Breadcrumb */}
       <MobileBreadcrumb items={[{ label: "Beranda", to: "/" }, { label: "Direktori Sekolah" }]} />
-
-      {/* ── Top Utility Bar (selaras dengan Dashboard Wilayah) ── */}
-      <div className="hidden sm:block border-b border-slate-200/80 bg-white py-2.5">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
-            <span className="font-bold text-[#0B3052] tracking-wide uppercase text-[11px] truncate">
-              PORTAL RESMI AUDIT DAPODIK
-            </span>
-            <span className="text-slate-300">|</span>
-            <span className="truncate">Direktori Sekolah Kec. Lamongan</span>
-          </div>
-        </div>
-      </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-6 w-full overflow-x-hidden">
         {/* ── Overview Header Row ── */}
@@ -436,30 +421,6 @@ export default function Direktori() {
               </div>
             </div>
           )}
-
-          {/* Info Bantuan Verifikasi */}
-          <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5">
-              <HelpCircle className="h-4 w-4 text-[#0B3052] shrink-0" />
-              <span className="text-slate-600">
-                Warga terdaftar dapat mengunggah bukti pembanding foto kondisi fasilitas sekolah melalui modul <strong>Riwayat Laporan</strong>.
-              </span>
-            </div>
-            <Link to="/riwayat" className="shrink-0">
-              <Button variant="outline" size="sm" className="h-8 text-xs font-semibold rounded-lg border-slate-200 hover:bg-slate-50 cursor-pointer">
-                Buka Riwayat Laporan
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* ── Footer Hash Bar ── */}
-        <div className="rounded-xl bg-slate-100/80 border border-slate-200/60 p-3 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-slate-400" />
-            Dikelola secara independen oleh Tim Penjaminan Mutu Partisipatif Kec. Lamongan
-          </span>
-          <span className="font-mono text-[11px] text-slate-400">DAPODIK-SYNC-HASH: 8F2A90DC71</span>
         </div>
       </div>
     </div>

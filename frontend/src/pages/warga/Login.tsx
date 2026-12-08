@@ -54,17 +54,17 @@ export default function Login() {
 
   return (
     <div>
-      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-400">
+      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-sky-300">
         Akses Akun
       </p>
       <h1 className="mt-3 text-[32px] sm:text-[38px] font-extrabold leading-[1.12] tracking-tight text-white">
-        Masuk ke akun<span className="text-blue-400">.</span>
+        Masuk ke akun<span className="text-sky-300">.</span>
       </h1>
       <p className="mt-3 text-sm text-white/55">
         Belum memiliki akun warga?{" "}
         <Link
           to={registrasiLink}
-          className="font-semibold text-blue-400 hover:text-blue-300 transition-colors"
+          className="font-semibold text-sky-300 hover:text-sky-200 transition-colors"
         >
           Daftar sekarang
         </Link>
@@ -135,12 +135,12 @@ export default function Login() {
         <div className="flex items-center justify-between pt-1">
           <a
             href="#"
-            className="text-xs font-semibold text-white/55 hover:text-blue-400 transition-colors"
+            className="text-xs font-semibold text-white/55 hover:text-sky-300 transition-colors"
           >
             Lupa Kata Sandi?
           </a>
           <div className="flex items-center gap-2 cursor-pointer select-none">
-            <Checkbox id="remember" defaultChecked className="border-white/25 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500" />
+            <Checkbox id="remember" defaultChecked className="border-white/25 data-[state=checked]:bg-[#1D4ED8] data-[state=checked]:border-[#1D4ED8]" />
             <label htmlFor="remember" className="text-xs text-white/55 cursor-pointer">
               Ingat sesi saya (30 hari)
             </label>
@@ -156,7 +156,7 @@ export default function Login() {
           </div>
         )}
 
-        {/* Baris tombol gaya mockup: metode sekunder + aksi utama */}
+        {/* Baris tombol: sekunder + aksi utama (tanpa glow neon) */}
         <div className="flex items-center gap-3 pt-2">
           <Link
             to={registrasiLink}
@@ -167,7 +167,7 @@ export default function Login() {
           <Button
             type="submit"
             disabled={loading}
-            className="h-12 flex-1 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-bold text-sm shadow-lg shadow-blue-500/25 transition-colors cursor-pointer"
+            className="h-12 flex-1 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm transition-colors cursor-pointer"
           >
             {loading ? "Memvalidasi..." : "Masuk ke Akun"}
           </Button>

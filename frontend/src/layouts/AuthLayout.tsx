@@ -35,21 +35,28 @@ export default function AuthLayout() {
             </div>
             <div className="leading-tight">
               <span className="text-sm font-extrabold tracking-tight text-white block">
-                SIMAKIS<span className="text-blue-400">.</span>
+                SIMAKIS<span className="text-sky-300">.</span>
               </span>
               <span className="text-[10px] text-white/50 block font-medium">Kab. Lamongan</span>
             </div>
           </Link>
-          <nav className="flex items-center gap-4 sm:gap-6 text-xs font-semibold text-white/55">
-            <Link to="/" className="hover:text-white transition-colors">
+          <nav className="flex items-center gap-2 sm:gap-3 text-xs font-semibold">
+            <Link
+              to="/"
+              className={`rounded-full px-3.5 py-1.5 transition-colors ${
+                location.pathname === "/"
+                  ? "bg-[#1D4ED8] text-white"
+                  : "text-white/55 hover:bg-white/5 hover:text-white"
+              }`}
+            >
               Beranda
             </Link>
             <Link
               to="/login"
-              className={`transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 transition-colors ${
                 location.pathname === "/login"
-                  ? "text-white"
-                  : "text-white/55 hover:text-white"
+                  ? "bg-[#1D4ED8] text-white"
+                  : "text-white/55 hover:bg-white/5 hover:text-white"
               }`}
             >
               Masuk
@@ -58,8 +65,8 @@ export default function AuthLayout() {
               to="/registrasi"
               className={`rounded-full px-3.5 py-1.5 transition-colors ${
                 location.pathname === "/registrasi"
-                  ? "bg-blue-500 text-white shadow-lg shadow-blue-500/25"
-                  : "bg-white/10 text-white/85 hover:bg-white/15 hover:text-white"
+                  ? "bg-[#1D4ED8] text-white"
+                  : "text-white/55 hover:bg-white/5 hover:text-white"
               }`}
             >
               Daftar

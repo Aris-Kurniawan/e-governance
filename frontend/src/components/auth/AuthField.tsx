@@ -22,7 +22,7 @@ export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(
         <input
           ref={ref}
           className={cn(
-            "h-[58px] w-full rounded-xl border border-white/10 bg-white/[0.06] px-4 pt-6 pb-2 text-sm font-medium text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-500/50 transition-shadow",
+            "h-[58px] w-full rounded-xl border border-white/10 bg-white/[0.06] px-4 pt-6 pb-2 text-sm font-medium text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-sky-300/40 focus:border-sky-300/40 transition-shadow",
             !trailing && icon ? "pr-11" : trailing ? "pr-11" : "",
             className,
           )}

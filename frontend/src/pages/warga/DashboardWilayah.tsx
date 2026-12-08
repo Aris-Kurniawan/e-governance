@@ -9,7 +9,7 @@ import { dashboardPrioritas } from "@/lib/api/dashboard"
 import { statusVote, voteKlaster } from "@/lib/api/vote"
 import { ApiError } from "@/lib/api/errors"
 import { MapContainer, SeverityMarker } from "@/components/map"
-import { filterTitikPeta, skorTertinggiPerSekolah, statusDariSkor } from "@/lib/peta"
+import { filterTitikPeta, isKoordinatValid, skorTertinggiPerSekolah, statusDariSkor } from "@/lib/peta"
 import type { DashboardPrioritasItem, KlasterListItem, SekolahList } from "@/lib/api/types"
 import NumberedPagination from "@/components/composite/NumberedPagination"
 import AuthRequiredModal from "@/components/composite/AuthRequiredModal"
@@ -19,15 +19,17 @@ import {
   Building2,
   AlertTriangle,
   CheckCircle2,
-  Plus,
   RotateCw,
   ThumbsUp,
   ChevronDown,
   ExternalLink,
   Search,
   Layers,
-  MapPin,
   School,
+  Info,
+  Clock,
+  ShieldCheck,
+  Flame,
 } from "@/components/ui/iconify-icons"
 
 /**
@@ -65,32 +67,6 @@ function labelUrgensi(skor: number): { label: string; kelas: string } {
   if (skor >= 70) return { label: "Kritis / Mendesak", kelas: "bg-rose-50 text-rose-800 border-rose-200" };
   if (skor >= 40) return { label: "Perhatian Sedang", kelas: "bg-amber-50 text-amber-800 border-amber-200" };
   return { label: "Rendah", kelas: "bg-slate-100 text-slate-700 border-slate-200" };
-}
-
-/** Mini decorative barcode-style tick bars seperti pada KPI cards referensi layout. */
-function MiniMetricBars({ ratio = 0.75, accent = "blue" }: { ratio?: number; accent?: "blue" | "navy" | "sky" | "rose" }) {
-  const heights = [38, 62, 48, 84, 56, 92, 68, 78, 52, 95, 64, 82];
-  const activeCount = Math.max(2, Math.round(Math.min(1, Math.max(0.15, ratio)) * heights.length));
-  const activeColor =
-    accent === "rose"
-      ? "bg-rose-500"
-      : accent === "sky"
-        ? "bg-sky-500"
-        : accent === "navy"
-          ? "bg-[#0B3052]"
-          : "bg-blue-600";
-
-  return (
-    <div className="flex items-end gap-[3px] h-7 shrink-0" aria-hidden="true">
-      {heights.map((h, i) => (
-        <span
-          key={i}
-          style={{ height: `${h}%` }}
-          className={`w-[3px] rounded-full transition-colors ${i < activeCount ? activeColor : "bg-blue-100"}`}
-        />
-      ))}
-    </div>
-  );
 }
 
 export default function DashboardWilayah() {
@@ -189,9 +165,6 @@ export default function DashboardWilayah() {
     };
   }, [klastersPrioritas]);
 
-  /** Daftar top 4 isu prioritas untuk panel kanan bawah. */
-  const topPrioritasList = useMemo(() => klastersPrioritas.slice(0, 4), [klastersPrioritas]);
-
   const klasterTerfilter = useMemo(() => {
     let base = klastersPrioritas;
     if (filterKlaster === "belum") {
@@ -237,7 +210,7 @@ export default function DashboardWilayah() {
   const titikSekolah = useMemo(
     () =>
       daftarSekolah
-        .filter((s) => typeof s.lintang === "number" && typeof s.bujur === "number")
+        .filter((s) => isKoordinatValid(s.lintang, s.bujur))
         .map((s) => {
           const skor = klasterPerSekolahSkor.get(s.npsn) ?? 0;
           return {
@@ -380,862 +353,754 @@ export default function DashboardWilayah() {
     });
   }, [distribusiUrgensi, donutCircumference]);
 
+  const pctCakupan = totalSekolah > 0 ? Math.round((sekolahDenganKlaster / totalSekolah) * 100) : 0;
+  const pctVerif = totalKlaster > 0 ? Math.round((klasterTerverifikasi / totalKlaster) * 100) : 0;
+  const pctKritis =
+    distribusiUrgensi.totalRaw > 0
+      ? Math.round((distribusiUrgensi.kritis / distribusiUrgensi.totalRaw) * 100)
+      : 0;
+
   return (
     <div className="bg-[#F8FAFC] min-h-screen pb-14">
       {/* ── Mobile Breadcrumb (mobile only) ── */}
       <MobileBreadcrumb items={[{ label: "Beranda", to: "/" }, { label: "Dashboard" }]} />
 
-      {/* ── Top Utility Bar (Breadcrumb + Search Bar + Live Status) ── */}
-      <div className="border-b border-slate-200/80 bg-white py-2.5">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 min-w-0">
-            <span className="font-bold text-[#0B3052] tracking-wide uppercase text-[11px] truncate">
-              PORTAL RESMI AUDIT DAPODIK
-            </span>
-            <span className="text-slate-300">|</span>
-            <span className="truncate">Kecamatan Lamongan</span>
-          </div>
-
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Cari sekolah atau klaster isu…"
-                className="w-full h-8 pl-8 pr-3 rounded-lg border border-slate-200 bg-slate-50/70 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-400 transition-colors"
-              />
-            </div>
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 border border-blue-200/70 shrink-0">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
-              {sekolahState.status === "success" ? `${totalSekolah} Sekolah Aktif` : "Memuat…"}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Unified Dashboard Content ── */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-6 w-full">
-        {/* ── Overview Header Row (sesuai "Here's your task overview" pada Gambar 2) ── */}
+      {/* ── Unified Dashboard Content (W01 Bento Layout + Warna Asli FE SIMAKIS) ── */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-5 w-full">
+        {/* ── PageHeader Row (Search + Panduan di kanan, tanpa UtilityBar & CTA duplikat) ── */}
         <ScrollReveal direction="up" duration={500}>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-semibold text-blue-600 block mb-0.5">
-                {isAuthenticated ? `Selamat datang kembali, ${user?.nama}` : "Portal Resmi Audit Partisipatif"}
+              <span className="text-[11px] font-semibold text-blue-600 uppercase tracking-wider block mb-0.5">
+                {isAuthenticated ? `Selamat datang kembali, ${user?.nama}` : "Dashboard Wilayah · Kec. Lamongan"}
               </span>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B3052]">
                 Ringkasan Kondisi Sarpras Wilayah
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Periksa data resmi Dapodik, peta sebaran sekolah, dan klaster aduan warga Kec. Lamongan.
+                Pemetaan data resmi Dapodik dan klaster aduan fasilitas sekolah.
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+            <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
+              <div className="relative flex-1 sm:w-64">
+                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Cari sekolah atau klaster…"
+                  className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-400 transition-colors shadow-2xs"
+                />
+              </div>
               <Button
                 asChild
                 variant="outline"
                 size="sm"
-                className="h-9 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="h-9 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-[#0B3052] text-xs font-semibold px-3.5 shadow-2xs cursor-pointer shrink-0"
               >
-                <Link to="/tentang">Panduan Validasi</Link>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => handleReportClick()}
-                className="h-9 rounded-xl bg-[#0B3052] hover:bg-[#07213A] text-white text-xs font-semibold px-4 shadow-xs cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5 mr-1.5" />
-                Buat Aduan Baru
+                <Link to="/tentang" className="inline-flex items-center gap-1.5">
+                  <Info className="h-3.5 w-3.5 text-slate-500" />
+                  Panduan
+                </Link>
               </Button>
             </div>
           </div>
         </ScrollReveal>
 
-        {/* ── Row 1: 4 Compact KPI Cards (sesuai Gambar 2, Warna Putih-Biru) ── */}
-        <div data-coachmark="wilayah-kpi" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-          <ScrollReveal direction="up" delay={40} duration={500}>
-            <div className="h-full rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500">Total Sekolah</span>
-                <span className="h-7 w-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                  <Building2 className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B3052] leading-none tabular-nums">
+        {/* ── Row 1 (W01 FigCraft Bento): Kiri 2x2 KPI Grid + Kanan Peta Sebaran Wilayah ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {/* Kiri (5 cols): 2x2 KPI Bento Cards (Card 1 Hero #0B3052 + 3 White Bento Cards) */}
+          <div data-coachmark="wilayah-kpi" className="lg:col-span-5 grid grid-cols-2 gap-3.5 sm:gap-4">
+            {/* KPI 1 — Hero Navy Card */}
+            <ScrollReveal direction="up" delay={40} duration={500} className="h-full">
+              <div className="h-full rounded-[20px] bg-[#0B3052] p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="h-9 w-9 rounded-xl bg-white text-[#0B3052] flex items-center justify-center shrink-0">
+                    <Building2 className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0B3052] tabular-nums">
+                    100%
+                  </span>
+                </div>
+                <span className="text-xs font-medium text-slate-300">Total Sekolah</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl sm:text-3xl font-extrabold text-white leading-none tabular-nums">
                     {sekolahState.status === "success" ? totalSekolah : "…"}
+                  </span>
+                  <div className="text-[10px] leading-tight text-blue-200">
+                    <span className="block">Terdata Dapodik</span>
+                    <span className="block">Kec. Lamongan</span>
                   </div>
-                  <span className="text-[11px] font-medium text-blue-600 mt-1.5 block">
-                    Terdata Dapodik
+                </div>
+              </div>
+            </ScrollReveal>
+
+            {/* KPI 2 — Sekolah Berklaster */}
+            <ScrollReveal direction="up" delay={90} duration={500} className="h-full">
+              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <School className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-blue-50 border border-blue-200/70 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 tabular-nums">
+                    {klasterState.status === "success" ? `${pctCakupan}%` : "…"}
                   </span>
                 </div>
-                <MiniMetricBars ratio={1} accent="navy" />
-              </div>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal direction="up" delay={100} duration={500}>
-            <div className="h-full rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500">Sekolah Berklaster</span>
-                <span className="h-7 w-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                  <School className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B3052] leading-none tabular-nums">
+                <span className="text-xs font-medium text-slate-600">Sekolah Berklaster</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl sm:text-3xl font-extrabold text-[#0B3052] leading-none tabular-nums">
                     {klasterState.status === "success" ? sekolahDenganKlaster : "…"}
+                  </span>
+                  <div className="text-[10px] leading-tight text-slate-500">
+                    <span className="block">Sekolah memiliki</span>
+                    <span className="block">klaster isu</span>
                   </div>
-                  <span className="text-[11px] font-medium text-slate-500 mt-1.5 block tabular-nums">
-                    {totalSekolah > 0
-                      ? `${Math.round((sekolahDenganKlaster / totalSekolah) * 100)}% dari cakupan`
-                      : "Memuat proporsi"}
+                </div>
+              </div>
+            </ScrollReveal>
+
+            {/* KPI 3 — Total Klaster Isu */}
+            <ScrollReveal direction="up" delay={140} duration={500} className="h-full">
+              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <Layers className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 tabular-nums">
+                    {klasterState.status === "success" ? `${pctVerif}% valid` : "…"}
                   </span>
                 </div>
-                <MiniMetricBars
-                  ratio={totalSekolah > 0 ? sekolahDenganKlaster / totalSekolah : 0.4}
-                  accent="blue"
-                />
-              </div>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal direction="up" delay={160} duration={500}>
-            <div className="h-full rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500">Total Klaster Isu</span>
-                <span className="h-7 w-7 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                  <Layers className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B3052] leading-none tabular-nums">
+                <span className="text-xs font-medium text-slate-600">Total Klaster Isu</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl sm:text-3xl font-extrabold text-[#0B3052] leading-none tabular-nums">
                     {klasterState.status === "success" ? totalKlaster : "…"}
-                  </div>
-                  <span className="text-[11px] font-medium text-amber-700 mt-1.5 block tabular-nums">
-                    {totalBelumVerif} menunggu verifikasi
                   </span>
+                  <div className="text-[10px] leading-tight text-slate-500 tabular-nums">
+                    <span className="block">{totalBelumVerif} menunggu</span>
+                    <span className="block">verifikasi Dinas</span>
+                  </div>
                 </div>
-                <MiniMetricBars ratio={0.65} accent="sky" />
               </div>
-            </div>
-          </ScrollReveal>
+            </ScrollReveal>
 
-          <ScrollReveal direction="up" delay={220} duration={500}>
-            <div className="h-full rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500">Isu Kritis (≥70)</span>
-                <span className="h-7 w-7 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B3052] leading-none tabular-nums">
-                    {prioritasState.status === "success" ? distribusiUrgensi.kritis : "…"}
-                  </div>
-                  <span className="text-[11px] font-medium text-emerald-700 mt-1.5 block tabular-nums">
-                    {klasterTerverifikasi} klaster terverifikasi
+            {/* KPI 4 — Isu Kritis (>=70) */}
+            <ScrollReveal direction="up" delay={190} duration={500} className="h-full">
+              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <Flame className="h-4 w-4 text-blue-600" />
+                  </span>
+                  <span className="rounded-full bg-rose-50 border border-rose-200/80 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 tabular-nums">
+                    {prioritasState.status === "success" ? `${pctKritis}%` : "…"}
                   </span>
                 </div>
-                <MiniMetricBars
-                  ratio={
-                    distribusiUrgensi.totalRaw > 0
-                      ? distribusiUrgensi.kritis / distribusiUrgensi.totalRaw
-                      : 0.3
-                  }
-                  accent="rose"
-                />
+                <span className="text-xs font-medium text-slate-600">Isu Kritis (≥70)</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl sm:text-3xl font-extrabold text-[#0B3052] leading-none tabular-nums">
+                    {prioritasState.status === "success" ? distribusiUrgensi.kritis : "…"}
+                  </span>
+                  <div className="text-[10px] leading-tight text-slate-500">
+                    <span className="block">Skor tinggi</span>
+                    <span className="block">butuh aksi</span>
+                  </div>
+                </div>
               </div>
+            </ScrollReveal>
+          </div>
+
+          {/* Kanan (7 cols): Peta Sebaran Wilayah Audit (sejajar 2x2 KPI) */}
+          <ScrollReveal direction="up" delay={80} duration={550} className="lg:col-span-7 flex">
+            <div
+              id="peta-sebaran-section"
+              data-coachmark="wilayah-peta"
+              className="w-full rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between space-y-3.5"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#0B3052]">
+                    Peta Sebaran Wilayah Audit
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Titik sebaran sekolah dengan klaster isu aktif di Kecamatan Lamongan.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                    &lt;40
+                  </span>
+                  <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+                    40–70
+                  </span>
+                  <span className="rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                    &gt;70
+                  </span>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-[11px] px-2.5 rounded-xl border-slate-200 text-[#0B3052] font-semibold"
+                  >
+                    <Link to="/sekolah">Peta Lengkap</Link>
+                  </Button>
+                </div>
+              </div>
+
+              {/* Map Canvas / Loading / Error */}
+              {memuat ? (
+                <div className="h-[220px] sm:flex-1 sm:min-h-[225px] w-full rounded-xl border border-slate-200/80 bg-slate-50 flex items-center justify-center text-xs text-slate-500">
+                  Memuat data sekolah &amp; klaster isu…
+                </div>
+              ) : gagal && gagal.status === "error" ? (
+                <div className="h-[220px] sm:flex-1 sm:min-h-[225px] w-full rounded-xl border border-rose-200/80 bg-rose-50/30 flex flex-col items-center justify-center p-4 text-center space-y-2">
+                  <AlertTriangle className="h-6 w-6 text-rose-600" />
+                  <p className="text-sm font-bold text-slate-900">Data tidak dapat dimuat</p>
+                  <p className="text-xs text-slate-600">{gagal.message}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={muatUlang}
+                    className="h-8 text-xs font-semibold text-slate-700 border-slate-200"
+                  >
+                    <RotateCw className="h-3.5 w-3.5 mr-1" /> Coba Lagi
+                  </Button>
+                </div>
+              ) : (
+                <div className="relative h-[220px] sm:flex-1 sm:min-h-[225px] w-full rounded-xl overflow-hidden border border-slate-200/90 shadow-inner">
+                  <div className="hidden sm:block absolute top-2.5 right-2.5 z-[500] pointer-events-none">
+                    <div className="bg-white/95 backdrop-blur-sm rounded-md border border-slate-200/80 px-2.5 py-1 text-[10px] font-mono font-medium text-slate-600 shadow-sm flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-blue-600 shrink-0" />
+                      <span>EPSG:4326 &middot; -7.1197&deg;, 112.4145&deg;</span>
+                    </div>
+                  </div>
+
+                  <MapContainer
+                    center={[-7.1197, 112.4145]}
+                    zoom={13}
+                    fitPoints={titikTerfilter.map((p) => [p.lat, p.lng])}
+                    className="w-full h-full min-h-0"
+                    style={{ height: "100%", width: "100%" }}
+                    scrollWheelZoom={false}
+                    onMapClick={() => setSelectedPinId(null)}
+                  >
+                    {titikTerfilter.map((point) => (
+                      <SeverityMarker
+                        key={point.id}
+                        id={point.id}
+                        position={[point.lat, point.lng]}
+                        sekolah={point.sekolah}
+                        skor={point.skor}
+                        status={point.status}
+                        isSelected={point.id === selectedPinId}
+                        onClick={() => setSelectedPinId((prev) => (prev === point.id ? null : point.id))}
+                      />
+                    ))}
+                  </MapContainer>
+
+                  {/* Floating Popup Card saat pin dipilih */}
+                  {selectedPoint && (
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5 sm:max-w-md z-[1000] rounded-xl bg-white/95 backdrop-blur-md border border-slate-200 p-3 shadow-lg transition-all">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            {selectedPoint.jenjang} &middot; NPSN: {selectedPoint.npsn}
+                          </span>
+                          <h4 className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                            {selectedPoint.sekolah}
+                          </h4>
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                            {selectedPoint.alamat}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPinId(null)}
+                          className="h-5 w-5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
+                          aria-label="Tutup info"
+                        >
+                          &times;
+                        </button>
+                      </div>
+
+                      <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedPoint.status === "kritis"
+                            ? "bg-rose-50 text-rose-700 border border-rose-200"
+                            : selectedPoint.status === "sedang"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200"
+                              : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            }`}
+                        >
+                          Skor: {selectedPoint.skor} (
+                          {selectedPoint.status === "kritis"
+                            ? "Kritis"
+                            : selectedPoint.status === "sedang"
+                              ? "Sedang"
+                              : "Rendah"}
+                          )
+                        </span>
+
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            asChild
+                            size="sm"
+                            className="h-7 text-[11px] px-2.5 bg-[#0B3052] hover:bg-[#07213A] text-white font-medium rounded-lg cursor-pointer"
+                          >
+                            <Link to={`/sekolah/${selectedPoint.npsn}`}>Detail</Link>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              handleReportClick({
+                                npsn: selectedPoint.npsn,
+                                nama: selectedPoint.sekolah,
+                              })
+                            }
+                            className="h-7 text-[11px] px-2 text-[#0B3052] border-blue-200 hover:bg-blue-50 font-medium rounded-lg cursor-pointer"
+                          >
+                            Laporkan
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </ScrollReveal>
         </div>
 
-        {/* ── State: loading / error ── */}
-        {memuat && (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-2xs text-center text-sm text-slate-500">
-            Memuat data sekolah &amp; klaster isu…
-          </div>
-        )}
-
-        {!memuat && gagal && gagal.status === "error" && (
-          <div className="rounded-2xl border border-rose-200/80 bg-rose-50/30 p-8 shadow-2xs text-center space-y-3">
-            <AlertTriangle className="mx-auto h-6 w-6 text-rose-600" />
-            <p className="text-sm font-bold text-slate-900">Data tidak dapat dimuat</p>
-            <p className="text-xs text-slate-600">{gagal.message}</p>
-            <p className="text-[11px] text-slate-500">
-              Pastikan backend berjalan di <span className="font-mono">http://localhost:8000</span> (dari root repo:{" "}
-              <span className="font-mono">npm run dev</span>).
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={muatUlang}
-              className="h-8 text-xs font-semibold text-slate-700 border-slate-200"
-            >
-              <RotateCw className="h-3.5 w-3.5 mr-1" /> Coba Lagi
-            </Button>
-          </div>
-        )}
-
+        {/* ── Row 2 (W01 FigCraft Bento): Kiri 8 cols Bento Table Klaster + Kanan 4 cols Statistik Kategori & Verifikasi ── */}
         {!memuat && !gagal && (
-          <>
-            {/* ── Row 2: 8 Cols Peta Sebaran Lebar + 4 Cols Donut Status Urgensi (sesuai Gambar 2) ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* Left (8 cols): Peta Sebaran Wilayah Audit */}
-              <ScrollReveal direction="up" delay={80} duration={550} className="lg:col-span-8 flex">
-                <div
-                  id="peta-sebaran-section"
-                  data-coachmark="wilayah-peta"
-                  className="w-full rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between space-y-3.5"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left (8 cols): Daftar Klaster Isu Terkini */}
+            <div id="daftar-klaster-section" data-coachmark="wilayah-tabel" className="lg:col-span-8 flex flex-col min-w-0">
+              <ScrollReveal direction="up" duration={550} className="flex-1 flex flex-col">
+                <div className="rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs space-y-4 min-w-0 flex-1 flex flex-col">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-sm sm:text-base font-bold text-[#0B3052] flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-blue-600" />
-                        Peta Sebaran Wilayah Audit
+                      <h2 className="text-sm sm:text-base font-bold text-[#0B3052] tracking-tight">
+                        Daftar Klaster Isu Terkini
                       </h2>
-                      <p className="text-[11px] text-slate-500">
-                        Titik sebaran sekolah dengan klaster isu aktif di Kecamatan Lamongan.
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Klaster sarpras berprioritas tertinggi di wilayah kerja.
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <div className="flex items-center gap-2 text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">
-                        <span className="flex items-center gap-1 font-medium text-emerald-700">
-                          <span className="h-2 w-2 rounded-full bg-emerald-500" /> &lt;40
-                        </span>
-                        <span className="flex items-center gap-1 font-medium text-amber-700">
-                          <span className="h-2 w-2 rounded-full bg-amber-500" /> 40–70
-                        </span>
-                        <span className="flex items-center gap-1 font-medium text-rose-700">
-                          <span className="h-2 w-2 rounded-full bg-rose-600" /> &gt;70
-                        </span>
-                      </div>
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-[11px] px-2.5 rounded-lg border-slate-200 text-[#0B3052] font-semibold"
-                      >
-                        <Link to="/sekolah">Peta Lengkap</Link>
-                      </Button>
+                    {/* Filter Chips Capsule */}
+                    <div className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 p-1 flex-wrap">
+                      {([
+                        { id: "semua", label: `Semua (${totalKlaster})` },
+                        { id: "belum", label: "Menunggu" },
+                        { id: "terverifikasi", label: "Terverifikasi" },
+                      ] as { id: FilterKlaster; label: string }[]).map((chip) => (
+                        <button
+                          key={chip.id}
+                          onClick={() => handleFilterKlaster(chip.id)}
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${filterKlaster === chip.id
+                            ? "bg-[#0B3052] text-white"
+                            : "text-slate-600 hover:text-slate-900"
+                            }`}
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
-                  {/* Map Canvas */}
-                  <div className="relative h-[240px] sm:h-[265px] w-full rounded-xl overflow-hidden border border-slate-200/90 shadow-inner">
-                    <div className="hidden sm:block absolute top-2.5 right-2.5 z-[500] pointer-events-none">
-                      <div className="bg-white/95 backdrop-blur-sm rounded-md border border-slate-200/80 px-2.5 py-1 text-[10px] font-mono font-medium text-slate-600 shadow-sm flex items-center gap-1.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-blue-600 shrink-0" />
-                        <span>EPSG:4326 &middot; -7.1197&deg;, 112.4145&deg;</span>
-                      </div>
+                  {voteError && (
+                    <div className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                      <span>{voteError}</span>
+                      <button
+                        type="button"
+                        onClick={() => setVoteError(null)}
+                        aria-label="Tutup pesan"
+                        className="shrink-0 font-bold text-rose-500 hover:text-rose-700 cursor-pointer"
+                      >
+                        ✕
+                      </button>
                     </div>
+                  )}
 
-                    <MapContainer
-                      center={[-7.1197, 112.4145]}
-                      zoom={13}
-                      className="w-full h-full min-h-0"
-                      style={{ height: "100%", width: "100%" }}
-                      scrollWheelZoom={false}
-                      onMapClick={() => setSelectedPinId(null)}
-                    >
-                      {titikTerfilter.map((point) => (
-                        <SeverityMarker
-                          key={point.id}
-                          id={point.id}
-                          position={[point.lat, point.lng]}
-                          sekolah={point.sekolah}
-                          skor={point.skor}
-                          status={point.status}
-                          isSelected={point.id === selectedPinId}
-                          onClick={() => setSelectedPinId((prev) => (prev === point.id ? null : point.id))}
-                        />
-                      ))}
-                    </MapContainer>
-
-                    {/* Floating Popup Card saat pin dipilih */}
-                    {selectedPoint && (
-                      <div className="absolute bottom-2.5 left-2.5 right-2.5 sm:max-w-md z-[1000] rounded-xl bg-white/95 backdrop-blur-md border border-slate-200 p-3 shadow-lg transition-all">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                              {selectedPoint.jenjang} &middot; NPSN: {selectedPoint.npsn}
-                            </span>
-                            <h4 className="font-bold text-slate-900 text-xs sm:text-sm truncate">
-                              {selectedPoint.sekolah}
-                            </h4>
-                            <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                              {selectedPoint.alamat}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPinId(null)}
-                            className="h-5 w-5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
-                            aria-label="Tutup info"
-                          >
-                            &times;
-                          </button>
-                        </div>
-
-                        <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedPoint.status === "kritis"
-                              ? "bg-rose-50 text-rose-700 border border-rose-200"
-                              : selectedPoint.status === "sedang"
-                                ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              }`}
-                          >
-                            Skor: {selectedPoint.skor} (
-                            {selectedPoint.status === "kritis"
-                              ? "Kritis"
-                              : selectedPoint.status === "sedang"
-                                ? "Sedang"
-                                : "Rendah"}
-                            )
-                          </span>
-
-                          <div className="flex items-center gap-1.5">
-                            <Button
-                              asChild
-                              size="sm"
-                              className="h-7 text-[11px] px-2.5 bg-[#0B3052] hover:bg-[#07213A] text-white font-medium rounded-lg cursor-pointer"
-                            >
-                              <Link to={`/sekolah/${selectedPoint.npsn}`}>Detail</Link>
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                handleReportClick({
-                                  npsn: selectedPoint.npsn,
-                                  nama: selectedPoint.sekolah,
-                                })
-                              }
-                              className="h-7 text-[11px] px-2 text-[#0B3052] border-blue-200 hover:bg-blue-50 font-medium rounded-lg cursor-pointer"
-                            >
-                              Laporkan
-                            </Button>
-                          </div>
-                        </div>
+                  {/* ── Tampilan Mobile: Accordion / Collapsible Row ── */}
+                  <div className="block md:hidden divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white overflow-hidden">
+                    {klasterTerfilter.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-slate-400 px-4">
+                        {totalKlaster === 0
+                          ? "Belum ada klaster isu. Jalankan POST /ai/cluster untuk memproses laporan."
+                          : "Tidak ada klaster yang cocok dengan filter atau pencarian."}
                       </div>
+                    ) : (
+                      paginatedKlasterRows.map((k) => {
+                        const urgensi = labelUrgensi(k.skor_prioritas);
+                        const isExpanded = expandedMobileId === k.klaster_id;
+                        const sudahVote = !!votedKlaster[k.klaster_id];
+                        const jumlahVote =
+                          (voteCountById[k.klaster_id] ?? 0) + (voteBoost[k.klaster_id] ?? 0);
+
+                        return (
+                          <div key={k.klaster_id} className="transition-colors">
+                            <div
+                              onClick={() => toggleExpandMobile(k.klaster_id)}
+                              className="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 active:bg-slate-100/70 select-none"
+                            >
+                              <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span
+                                    className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold font-sans ${STATUS_VERIFIKASI_STYLE[k.status_verifikasi] ??
+                                      "bg-slate-50 text-slate-700 border-slate-200"
+                                      }`}
+                                  >
+                                    {STATUS_VERIFIKASI_LABEL[k.status_verifikasi] ?? k.status_verifikasi}
+                                  </span>
+                                  <span className="inline-block rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 border border-blue-200/60 font-sans">
+                                    {k.kategori}
+                                  </span>
+                                </div>
+
+                                <span className="font-bold text-slate-900 text-xs leading-snug line-clamp-2">
+                                  {k.label ?? k.kategori}
+                                </span>
+
+                                <span className="text-[11px] text-slate-500 font-medium truncate">
+                                  {k.sekolah_nama}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0 self-center">
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border font-sans ${urgensi.kelas}`}
+                                >
+                                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                                  {k.skor_prioritas}
+                                </span>
+                                <div
+                                  className={`p-1 rounded-full text-slate-400 transition-transform duration-200 ${isExpanded ? "rotate-180 text-blue-600 bg-blue-50" : ""
+                                    }`}
+                                >
+                                  <ChevronDown className="h-4 w-4" />
+                                </div>
+                              </div>
+                            </div>
+
+                            <div
+                              className={`grid transition-all duration-300 ease-in-out border-slate-100/80 ${isExpanded
+                                ? "grid-rows-[1fr] opacity-100 border-t"
+                                : "grid-rows-[0fr] opacity-0 border-t-0"
+                                }`}
+                            >
+                              <div className="overflow-hidden">
+                                <div className="px-3.5 pb-3.5 pt-2.5 bg-slate-50/70 space-y-3">
+                                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                                    <div className="bg-white p-2.5 rounded-lg border border-slate-200/60 shadow-xs">
+                                      <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">
+                                        Tingkat Urgensi
+                                      </span>
+                                      <span className="font-bold text-slate-800 mt-0.5 block">
+                                        {urgensi.label}
+                                      </span>
+                                      <span className="text-[10px] text-slate-500">
+                                        Skor: {k.skor_prioritas} · {jumlahVote} vote warga
+                                      </span>
+                                    </div>
+                                    <div className="bg-white p-2.5 rounded-lg border border-slate-200/60 shadow-xs">
+                                      <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">
+                                        Verifikasi Dinas
+                                      </span>
+                                      <span className="font-bold text-slate-800 mt-0.5 block">
+                                        {STATUS_VERIFIKASI_LABEL[k.status_verifikasi] ?? k.status_verifikasi}
+                                      </span>
+                                      <span className="text-[10px] text-slate-500">
+                                        Kategori: {k.kategori}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleVote(k.klaster_id);
+                                      }}
+                                      disabled={sudahVote || pendingVoteId === k.klaster_id}
+                                      className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 px-3 text-xs font-bold transition-all ${sudahVote
+                                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 cursor-default"
+                                        : "border-slate-300 bg-white text-[#0B3052] hover:bg-blue-50 shadow-xs active:scale-98 cursor-pointer disabled:opacity-40"
+                                        }`}
+                                    >
+                                      {pendingVoteId === k.klaster_id ? (
+                                        "Memproses…"
+                                      ) : sudahVote ? (
+                                        <>
+                                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                          Sudah Didukung ({jumlahVote})
+                                        </>
+                                      ) : (
+                                        <>
+                                          <ThumbsUp className="h-4 w-4 text-blue-600" />
+                                          Dukung Isu ({jumlahVote})
+                                        </>
+                                      )}
+                                    </button>
+
+                                    <Link
+                                      to={`/klaster/${k.klaster_id}`}
+                                      className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0B3052] text-white py-2 px-3.5 text-xs font-bold hover:bg-[#07213A] shadow-xs active:scale-98 transition-all"
+                                    >
+                                      Detail
+                                      <ExternalLink className="h-3.5 w-3.5" />
+                                    </Link>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
                     )}
+                  </div>
+
+                  {/* ── Tampilan Desktop: Bento Row Table (THead kapsul slate-100 + Row Card terpisah) ── */}
+                  <div className="hidden md:block overflow-x-auto w-full max-w-full">
+                    <table className="w-full text-left text-xs font-sans border-separate border-spacing-y-1.5">
+                      <thead>
+                        <tr className="bg-slate-100 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                          <th className="py-2.5 pl-3.5 pr-2 rounded-l-xl">ISU &amp; SEKOLAH</th>
+                          <th className="py-2.5 px-2 text-center w-28 whitespace-nowrap">KATEGORI</th>
+                          <th className="py-2.5 px-2 text-center w-32 whitespace-nowrap">VERIFIKASI</th>
+                          <th className="py-2.5 px-2 text-center w-32 whitespace-nowrap">URGENSI</th>
+                          <th className="py-2.5 pl-2 pr-3.5 text-center w-32 whitespace-nowrap rounded-r-xl">AKSI</th>
+                        </tr>
+                      </thead>
+                      <tbody className="text-slate-700">
+                        {klasterTerfilter.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="py-8 text-center text-xs text-slate-400">
+                              {totalKlaster === 0
+                                ? "Belum ada klaster isu. Jalankan POST /ai/cluster untuk memproses laporan."
+                                : "Tidak ada klaster yang cocok dengan filter atau pencarian."}
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedKlasterRows.map((k) => {
+                            const urgensi = labelUrgensi(k.skor_prioritas);
+                            const sudahVote = !!votedKlaster[k.klaster_id];
+                            const verifLabel =
+                              k.status_verifikasi === "menunggu_verifikasi"
+                                ? "Menunggu"
+                                : STATUS_VERIFIKASI_LABEL[k.status_verifikasi] ?? k.status_verifikasi;
+                            const urgPrefix =
+                              k.skor_prioritas >= 70 ? "Kritis" : k.skor_prioritas >= 40 ? "Sedang" : "Rendah";
+                            return (
+                              <tr key={k.klaster_id} className="group transition-colors">
+                                <td className="py-2.5 pl-3.5 pr-2 bg-white border-y border-l border-slate-200 rounded-l-xl group-hover:bg-slate-50/70">
+                                  <span className="font-bold text-slate-900 text-xs block leading-snug">
+                                    {k.label ?? k.kategori}
+                                  </span>
+                                  <span className="text-[11px] text-slate-500 block mt-0.5">
+                                    {k.sekolah_nama}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-2 text-center whitespace-nowrap bg-white border-y border-slate-200 group-hover:bg-slate-50/70">
+                                  <span className="inline-block rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 border border-blue-200/70 font-sans">
+                                    {k.kategori}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-2 text-center whitespace-nowrap bg-white border-y border-slate-200 group-hover:bg-slate-50/70">
+                                  <span
+                                    className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold font-sans ${STATUS_VERIFIKASI_STYLE[k.status_verifikasi] ??
+                                      "bg-slate-50 text-slate-700 border-slate-200"
+                                      }`}
+                                  >
+                                    {verifLabel}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-2 text-center whitespace-nowrap bg-white border-y border-slate-200 group-hover:bg-slate-50/70">
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border font-sans tabular-nums ${urgensi.kelas}`}
+                                  >
+                                    {urgPrefix} · {k.skor_prioritas}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 pl-2 pr-3.5 text-center whitespace-nowrap bg-white border-y border-r border-slate-200 rounded-r-xl group-hover:bg-slate-50/70">
+                                  <div className="flex items-center justify-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleVote(k.klaster_id)}
+                                      disabled={sudahVote || pendingVoteId === k.klaster_id}
+                                      title={
+                                        sudahVote
+                                          ? "Kamu sudah memvote klaster ini"
+                                          : "Beri vote dukungan untuk isu ini"
+                                      }
+                                      className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors font-sans ${sudahVote
+                                        ? "border-slate-200 bg-white text-[#0B3052] cursor-default"
+                                        : "border-[#0B3052] bg-[#0B3052] text-white hover:bg-[#07213A] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                        }`}
+                                    >
+                                      {pendingVoteId === k.klaster_id ? (
+                                        "…"
+                                      ) : sudahVote ? (
+                                        <>
+                                          <CheckCircle2 className="h-3.5 w-3.5" /> Voted
+                                        </>
+                                      ) : (
+                                        <>
+                                          <ThumbsUp className="h-3.5 w-3.5" /> Vote
+                                        </>
+                                      )}
+                                    </button>
+                                    <Link
+                                      to={`/klaster/${k.klaster_id}`}
+                                      className="inline-flex items-center text-[11px] font-bold text-[#0B3052] hover:underline font-sans"
+                                    >
+                                      Tinjau
+                                    </Link>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    <span className="tabular-nums">
+                      {klasterTerfilter.length === 0 ? (
+                        "0 klaster"
+                      ) : (
+                        <>
+                          Menampilkan{" "}
+                          <strong className="text-slate-700">
+                            {(currentPageKlaster - 1) * ITEMS_PER_PAGE + 1}–
+                            {Math.min(currentPageKlaster * ITEMS_PER_PAGE, klasterTerfilter.length)}
+                          </strong>{" "}
+                          dari <strong className="text-slate-700">{klasterTerfilter.length}</strong> klaster
+                        </>
+                      )}
+                    </span>
+                    {totalPagesKlaster > 1 && (
+                      <NumberedPagination
+                        currentPage={currentPageKlaster}
+                        totalPages={totalPagesKlaster}
+                        onPageChange={setPageKlaster}
+                      />
+                    )}
+                    <Link to="/klaster" className="text-xs font-bold text-[#0B3052] hover:underline">
+                      Lihat semua klaster →
+                    </Link>
                   </div>
                 </div>
               </ScrollReveal>
+            </div>
 
-              {/* Right (4 cols): Donut Ring Distribusi Urgensi (sesuai "Tasks by Status" pada Gambar 2) */}
-              <ScrollReveal direction="up" delay={140} duration={550} className="lg:col-span-4 flex">
-                <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between space-y-4">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold text-[#0B3052] flex items-center gap-2">
-                      <Layers className="h-4 w-4 text-blue-600" />
-                      Urgensi Klaster Isu
-                    </h2>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Proporsi seluruh klaster berdasarkan tingkat prioritas.
-                    </p>
+            {/* Right (4 cols): Statistik Kategori & Verifikasi (W01 Radial Multi-Arcs + Daftar Kategori + Progres Verifikasi Dinas) */}
+            <div className="hidden lg:block lg:col-span-4 min-w-0">
+              <ScrollReveal direction="up" delay={120} duration={550}>
+                <div className="rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm sm:text-base font-bold text-[#0B3052]">
+                        Statistik Kategori &amp; Verifikasi
+                      </h3>
+                      <span className="text-[11px] text-slate-500">
+                        Distribusi {totalKlaster} klaster aktif
+                      </span>
+                    </div>
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 shrink-0 tabular-nums">
+                      {pctVerif}% Valid
+                    </span>
                   </div>
 
-                  {/* Donut Ring + Legend List side-by-side */}
-                  <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-5 py-1">
-                    <div className="relative h-32 w-32 shrink-0">
+                  {/* Radial Multi-Arcs Ring + Total & Kritis Pill */}
+                  <div className="flex items-center gap-4 py-1">
+                    <div className="relative h-28 w-28 shrink-0">
                       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-                        <circle cx="50" cy="50" r="38" fill="none" stroke="#EFF6FF" strokeWidth="13" />
-                        {donutSegments.map((seg) =>
-                          seg.count > 0 ? (
+                        <circle cx="50" cy="50" r="42" fill="none" stroke="#DBEAFE" strokeWidth="8" />
+                        <circle cx="50" cy="50" r="30" fill="none" stroke="#DBEAFE" strokeWidth="8" />
+                        <circle cx="50" cy="50" r="18" fill="none" stroke="#DBEAFE" strokeWidth="8" />
+                        {donutSegments.map((seg, idx) => {
+                          const radii = [42, 30, 18];
+                          const r = radii[idx] ?? 18;
+                          const c = 2 * Math.PI * r;
+                          const pct = Math.max(0.08, seg.pct / 100);
+                          return (
                             <circle
                               key={seg.label}
                               cx="50"
                               cy="50"
-                              r="38"
+                              r={r}
                               fill="none"
                               stroke={seg.color}
-                              strokeWidth="13"
-                              strokeDasharray={`${seg.length} ${donutCircumference}`}
-                              strokeDashoffset={seg.offset}
+                              strokeWidth="8"
+                              strokeLinecap="round"
+                              strokeDasharray={`${pct * c} ${c}`}
                             />
-                          ) : null,
-                        )}
+                          );
+                        })}
                       </svg>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                        <span className="text-2xl font-extrabold text-[#0B3052] leading-none tabular-nums">
-                          {distribusiUrgensi.totalRaw}
-                        </span>
-                        <span className="text-[10px] font-semibold text-slate-400 mt-0.5">Klaster</span>
-                      </div>
                     </div>
 
-                    <div className="w-full space-y-2.5 flex-1">
-                      {distribusiUrgensi.items.map((item) => (
-                        <div key={item.label} className="flex items-center justify-between gap-2 text-xs">
-                          <span className="flex items-center gap-2 text-slate-600 font-medium truncate">
-                            <span className={`h-2 w-2 rounded-full shrink-0 ${item.dotClass}`} />
-                            <span className="truncate">{item.label}</span>
-                          </span>
-                          <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
-                            <span className="font-bold text-[#0B3052]">{item.count}</span>
-                            <span className="text-[11px] text-slate-400 w-8 text-right">{item.pct}%</span>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="text-2xl sm:text-3xl font-extrabold text-[#0B3052] leading-none tabular-nums">
+                        {totalKlaster}
+                      </div>
+                      <span className="text-[11px] text-slate-500 block">Total Klaster Aktif</span>
+                      <span className="inline-flex items-center rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 tabular-nums">
+                        {distribusiUrgensi.kritis} Kritis (≥70)
+                      </span>
                     </div>
                   </div>
 
-                  {/* Status Verifikasi Bar */}
+                  {/* Daftar Sebaran Kategori */}
+                  {sebaranKategori.length === 0 ? (
+                    <p className="text-xs text-slate-500">Belum ada data kategori.</p>
+                  ) : (
+                    <div className="space-y-2.5 pt-1">
+                      {sebaranKategori.slice(0, 4).map((item, idx) => (
+                        <div key={item.kategori} className="flex items-center justify-between gap-2 text-xs">
+                          <span className="flex items-center gap-2 font-semibold text-slate-800 truncate min-w-0">
+                            {idx === 0 ? (
+                              <School className="h-3.5 w-3.5 text-[#0B3052] shrink-0" />
+                            ) : idx === 1 ? (
+                              <Layers className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                            ) : idx === 2 ? (
+                              <ShieldCheck className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                            ) : (
+                              <Clock className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                            )}
+                            <span className="truncate">{item.kategori}</span>
+                          </span>
+                          <span className="shrink-0 rounded-full bg-blue-50 border border-blue-200/70 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 tabular-nums">
+                            {item.jumlah} klaster
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Progres Verifikasi Dinas */}
                   <div className="pt-3 border-t border-slate-100 space-y-1.5">
                     <div className="flex justify-between text-[11px] font-semibold text-slate-600">
                       <span>Progres Verifikasi Dinas</span>
-                      <span className="tabular-nums text-[#0B3052]">
-                        {totalKlaster === 0 ? 0 : Math.round((klasterTerverifikasi / totalKlaster) * 100)}%
-                      </span>
+                      <span className="tabular-nums font-bold text-[#0B3052]">{pctVerif}%</span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-blue-50 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-blue-600 transition-all duration-300"
-                        style={{
-                          width: `${totalKlaster === 0 ? 0 : (klasterTerverifikasi / totalKlaster) * 100}%`,
-                        }}
+                        style={{ width: `${pctVerif}%` }}
                       />
                     </div>
                   </div>
                 </div>
               </ScrollReveal>
             </div>
-
-            {/* ── Row 3: 8 Cols Daftar Klaster Isu + 4 Cols Stacked Kategori & Prioritas (sesuai Gambar 2) ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Left (8 cols): Daftar Klaster Isu Terkini */}
-              <div id="daftar-klaster-section" data-coachmark="wilayah-tabel" className="lg:col-span-8 flex flex-col min-w-0">
-                <ScrollReveal direction="up" duration={550} className="flex-1 flex flex-col">
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs space-y-4 min-w-0 flex-1 flex flex-col">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                      <div>
-                        <h2 className="text-sm sm:text-base font-bold text-[#0B3052] tracking-tight">
-                          Daftar Klaster Isu Terkini
-                        </h2>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          Klaster isu sarpras dengan skor prioritas tertinggi di wilayah kerja.
-                        </p>
-                      </div>
-
-                      {/* Filter Chips Bar */}
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {([
-                          { id: "semua", label: `Semua (${totalKlaster})` },
-                          { id: "belum", label: "Belum Verifikasi" },
-                          { id: "terverifikasi", label: "Terverifikasi" },
-                        ] as { id: FilterKlaster; label: string }[]).map((chip) => (
-                          <button
-                            key={chip.id}
-                            onClick={() => handleFilterKlaster(chip.id)}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${filterKlaster === chip.id
-                              ? "bg-[#0B3052] text-white font-semibold"
-                              : "bg-slate-100 hover:bg-slate-200/70 text-slate-600"
-                              }`}
-                          >
-                            {chip.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {voteError && (
-                      <div className="flex items-start justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                        <span>{voteError}</span>
-                        <button
-                          type="button"
-                          onClick={() => setVoteError(null)}
-                          aria-label="Tutup pesan"
-                          className="shrink-0 font-bold text-rose-500 hover:text-rose-700 cursor-pointer"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    )}
-
-                    {/* ── Tampilan Mobile: Accordion / Collapsible Row ── */}
-                    <div className="block md:hidden divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white overflow-hidden">
-                      {klasterTerfilter.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-slate-400 px-4">
-                          {totalKlaster === 0
-                            ? "Belum ada klaster isu. Jalankan POST /ai/cluster untuk memproses laporan."
-                            : "Tidak ada klaster yang cocok dengan filter atau pencarian."}
-                        </div>
-                      ) : (
-                        paginatedKlasterRows.map((k) => {
-                          const urgensi = labelUrgensi(k.skor_prioritas);
-                          const isExpanded = expandedMobileId === k.klaster_id;
-                          const sudahVote = !!votedKlaster[k.klaster_id];
-                          const jumlahVote =
-                            (voteCountById[k.klaster_id] ?? 0) + (voteBoost[k.klaster_id] ?? 0);
-
-                          return (
-                            <div key={k.klaster_id} className="transition-colors">
-                              <div
-                                onClick={() => toggleExpandMobile(k.klaster_id)}
-                                className="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 active:bg-slate-100/70 select-none"
-                              >
-                                <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span
-                                      className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold font-sans ${STATUS_VERIFIKASI_STYLE[k.status_verifikasi] ??
-                                        "bg-slate-50 text-slate-700 border-slate-200"
-                                        }`}
-                                    >
-                                      {STATUS_VERIFIKASI_LABEL[k.status_verifikasi] ?? k.status_verifikasi}
-                                    </span>
-                                    <span className="inline-block rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 border border-blue-200/60 font-sans">
-                                      {k.kategori}
-                                    </span>
-                                  </div>
-
-                                  <span className="font-bold text-slate-900 text-xs leading-snug line-clamp-2">
-                                    {k.label ?? k.kategori}
-                                  </span>
-
-                                  <span className="text-[11px] text-slate-500 font-medium truncate">
-                                    {k.sekolah_nama}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center gap-2 shrink-0 self-center">
-                                  <span
-                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border font-sans ${urgensi.kelas}`}
-                                  >
-                                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                                    {k.skor_prioritas}
-                                  </span>
-                                  <div
-                                    className={`p-1 rounded-full text-slate-400 transition-transform duration-200 ${isExpanded ? "rotate-180 text-blue-600 bg-blue-50" : ""
-                                      }`}
-                                  >
-                                    <ChevronDown className="h-4 w-4" />
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div
-                                className={`grid transition-all duration-300 ease-in-out border-slate-100/80 ${isExpanded
-                                  ? "grid-rows-[1fr] opacity-100 border-t"
-                                  : "grid-rows-[0fr] opacity-0 border-t-0"
-                                  }`}
-                              >
-                                <div className="overflow-hidden">
-                                  <div className="px-3.5 pb-3.5 pt-2.5 bg-slate-50/70 space-y-3">
-                                    <div className="grid grid-cols-2 gap-2 text-[11px]">
-                                      <div className="bg-white p-2.5 rounded-lg border border-slate-200/60 shadow-xs">
-                                        <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">
-                                          Tingkat Urgensi
-                                        </span>
-                                        <span className="font-bold text-slate-800 mt-0.5 block">
-                                          {urgensi.label}
-                                        </span>
-                                        <span className="text-[10px] text-slate-500">
-                                          Skor: {k.skor_prioritas} · {jumlahVote} vote warga
-                                        </span>
-                                      </div>
-                                      <div className="bg-white p-2.5 rounded-lg border border-slate-200/60 shadow-xs">
-                                        <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">
-                                          Verifikasi Dinas
-                                        </span>
-                                        <span className="font-bold text-slate-800 mt-0.5 block">
-                                          {STATUS_VERIFIKASI_LABEL[k.status_verifikasi] ?? k.status_verifikasi}
-                                        </span>
-                                        <span className="text-[10px] text-slate-500">
-                                          Kategori: {k.kategori}
-                                        </span>
-                                      </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2 pt-1">
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleVote(k.klaster_id);
-                                        }}
-                                        disabled={sudahVote || pendingVoteId === k.klaster_id}
-                                        className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border py-2 px-3 text-xs font-bold transition-all ${sudahVote
-                                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 cursor-default"
-                                          : "border-slate-300 bg-white text-[#0B3052] hover:bg-blue-50 shadow-xs active:scale-98 cursor-pointer disabled:opacity-40"
-                                          }`}
-                                      >
-                                        {pendingVoteId === k.klaster_id ? (
-                                          "Memproses…"
-                                        ) : sudahVote ? (
-                                          <>
-                                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                                            Sudah Didukung ({jumlahVote})
-                                          </>
-                                        ) : (
-                                          <>
-                                            <ThumbsUp className="h-4 w-4 text-blue-600" />
-                                            Dukung Isu ({jumlahVote})
-                                          </>
-                                        )}
-                                      </button>
-
-                                      <Link
-                                        to={`/klaster/${k.klaster_id}`}
-                                        className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0B3052] text-white py-2 px-3.5 text-xs font-bold hover:bg-[#07213A] shadow-xs active:scale-98 transition-all"
-                                      >
-                                        Detail
-                                        <ExternalLink className="h-3.5 w-3.5" />
-                                      </Link>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-
-                    {/* ── Tampilan Desktop: Tabel Lengkap ── */}
-                    <div className="hidden md:block overflow-x-auto w-full max-w-full">
-                      <table className="w-full text-left text-xs font-sans">
-                        <thead>
-                          <tr className="border-b border-slate-100 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                            <th className="py-2.5 pl-2 pr-2 w-auto">ISU &amp; SEKOLAH</th>
-                            <th className="py-2.5 px-1.5 text-center w-28 whitespace-nowrap">KLASTER</th>
-                            <th className="py-2.5 px-1.5 text-center w-32 whitespace-nowrap">VERIFIKASI</th>
-                            <th className="py-2.5 px-1.5 text-center w-36 whitespace-nowrap">URGENSI</th>
-                            <th className="py-2.5 pl-1.5 pr-2 text-center w-32 whitespace-nowrap">AKSI</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 text-slate-700">
-                          {klasterTerfilter.length === 0 ? (
-                            <tr>
-                              <td colSpan={5} className="py-8 text-center text-xs text-slate-400">
-                                {totalKlaster === 0
-                                  ? "Belum ada klaster isu. Jalankan POST /ai/cluster untuk memproses laporan."
-                                  : "Tidak ada klaster yang cocok dengan filter atau pencarian."}
-                              </td>
-                            </tr>
-                          ) : (
-                            paginatedKlasterRows.map((k) => {
-                              const urgensi = labelUrgensi(k.skor_prioritas);
-                              const sudahVote = !!votedKlaster[k.klaster_id];
-                              const jumlahVote =
-                                (voteCountById[k.klaster_id] ?? 0) + (voteBoost[k.klaster_id] ?? 0);
-                              return (
-                                <tr key={k.klaster_id} className="hover:bg-slate-50/80 transition-colors">
-                                  <td className="py-3 pl-2 pr-2">
-                                    <span className="font-bold text-slate-900 text-xs sm:text-sm block leading-snug">
-                                      {k.label ?? k.kategori}
-                                    </span>
-                                    <span className="text-[11px] text-slate-400">{k.sekolah_nama}</span>
-                                  </td>
-                                  <td className="py-3 px-1.5 text-center whitespace-nowrap">
-                                    <span className="inline-block rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-800 border border-blue-200/60 font-sans">
-                                      {k.kategori}
-                                    </span>
-                                  </td>
-                                  <td className="py-3 px-1.5 text-center whitespace-nowrap">
-                                    <span
-                                      className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold font-sans ${STATUS_VERIFIKASI_STYLE[k.status_verifikasi] ??
-                                        "bg-slate-50 text-slate-700 border-slate-200"
-                                        }`}
-                                    >
-                                      {STATUS_VERIFIKASI_LABEL[k.status_verifikasi] ?? k.status_verifikasi}
-                                    </span>
-                                  </td>
-                                  <td className="py-3 px-1.5 text-center whitespace-nowrap">
-                                    <div className="inline-flex flex-col items-center justify-center">
-                                      <span
-                                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold border font-sans ${urgensi.kelas}`}
-                                      >
-                                        <span className="h-1.5 w-1.5 rounded-full bg-current" /> {urgensi.label}
-                                      </span>
-                                      <div className="flex items-center justify-center gap-1 text-[11px] text-slate-400 tabular-nums font-sans mt-0.5">
-                                        <span>skor {k.skor_prioritas}</span>
-                                        <span>·</span>
-                                        <span>{jumlahVote} vote</span>
-                                      </div>
-                                    </div>
-                                  </td>
-                                  <td className="py-3 pl-1.5 pr-2 text-center whitespace-nowrap">
-                                    <div className="flex items-center justify-center gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleVote(k.klaster_id)}
-                                        disabled={sudahVote || pendingVoteId === k.klaster_id}
-                                        title={
-                                          sudahVote
-                                            ? "Kamu sudah memvote klaster ini"
-                                            : "Beri vote dukungan untuk isu ini"
-                                        }
-                                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors font-sans ${sudahVote
-                                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 cursor-default"
-                                          : "border-slate-200 bg-white text-[#0B3052] hover:bg-blue-50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                                          }`}
-                                      >
-                                        {pendingVoteId === k.klaster_id ? (
-                                          "…"
-                                        ) : sudahVote ? (
-                                          <>
-                                            <CheckCircle2 className="h-3.5 w-3.5" /> Voted
-                                          </>
-                                        ) : (
-                                          <>
-                                            <ThumbsUp className="h-3.5 w-3.5" /> Vote
-                                          </>
-                                        )}
-                                      </button>
-                                      <Link
-                                        to={`/klaster/${k.klaster_id}`}
-                                        className="inline-flex items-center gap-1 text-xs font-bold text-[#0B3052] hover:underline font-sans"
-                                      >
-                                        Tinjau
-                                      </Link>
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
-                      <span className="tabular-nums">
-                        {klasterTerfilter.length === 0 ? (
-                          "0 klaster"
-                        ) : (
-                          <>
-                            Menampilkan{" "}
-                            <strong className="text-slate-700">
-                              {(currentPageKlaster - 1) * ITEMS_PER_PAGE + 1}–
-                              {Math.min(currentPageKlaster * ITEMS_PER_PAGE, klasterTerfilter.length)}
-                            </strong>{" "}
-                            dari <strong className="text-slate-700">{klasterTerfilter.length}</strong> klaster
-                          </>
-                        )}
-                      </span>
-                      {totalPagesKlaster > 1 && (
-                        <NumberedPagination
-                          currentPage={currentPageKlaster}
-                          totalPages={totalPagesKlaster}
-                          onPageChange={setPageKlaster}
-                        />
-                      )}
-                      <Link to="/laporan/riwayat" className="text-xs font-bold text-[#0B3052] hover:underline">
-                        Lihat riwayat laporan
-                      </Link>
-                    </div>
-                  </div>
-                </ScrollReveal>
-              </div>
-
-              {/* Right (4 cols): 2 Stacked Side Cards (disembunyikan di mobile < lg) */}
-              <div className="hidden lg:block lg:col-span-4 space-y-5 min-w-0">
-                {/* Card 1: Sebaran Klaster per Kategori */}
-                <ScrollReveal direction="up" delay={120} duration={550}>
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                      <div>
-                        <h3 className="text-sm font-bold text-[#0B3052]">Sebaran per Kategori</h3>
-                        <span className="text-[11px] text-slate-400">{totalKlaster} total klaster</span>
-                      </div>
-                      <Link
-                        to="/klaster"
-                        className="text-[11px] font-semibold text-blue-600 hover:underline shrink-0"
-                      >
-                        Lihat semua
-                      </Link>
-                    </div>
-
-                    {sebaranKategori.length === 0 ? (
-                      <p className="text-xs text-slate-500">Belum ada data kategori.</p>
-                    ) : (
-                      <div className="space-y-3">
-                        {sebaranKategori.map((item) => (
-                          <div key={item.kategori} className="space-y-1.5">
-                            <div className="flex items-center justify-between text-xs gap-2">
-                              <span className="font-mono text-slate-600 truncate min-w-0">{item.kategori}</span>
-                              <span className="font-bold text-[#0B3052] tabular-nums shrink-0">
-                                {item.jumlah}
-                              </span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-blue-50 overflow-hidden">
-                              <div
-                                className="h-full rounded-full bg-[#0B3052]"
-                                style={{ width: `${item.persen}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <p className="text-[10px] text-slate-400 pt-2 border-t border-slate-100 leading-relaxed">
-                      Kategori &ldquo;belum_terklasifikasi&rdquo; menampung laporan di luar ambang klasterisasi.
-                    </p>
-                  </div>
-                </ScrollReveal>
-
-                {/* Card 2: Prioritas Tertinggi (sesuai Recent Activity / Side Card bawah di Gambar 2) */}
-                <ScrollReveal direction="up" delay={180} duration={550}>
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs space-y-3.5">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                      <div>
-                        <h3 className="text-sm font-bold text-[#0B3052]">Prioritas Tertinggi</h3>
-                        <span className="text-[11px] text-slate-400">Urutan skor tertinggi saat ini</span>
-                      </div>
-                      <Link
-                        to="/sekolah"
-                        className="text-[11px] font-semibold text-blue-600 hover:underline shrink-0"
-                      >
-                        Direktori
-                      </Link>
-                    </div>
-
-                    {topPrioritasList.length === 0 ? (
-                      <p className="text-xs text-slate-500">Belum ada klaster prioritas.</p>
-                    ) : (
-                      <div className="divide-y divide-slate-100">
-                        {topPrioritasList.map((item) => {
-                          const urg = labelUrgensi(item.skor_prioritas);
-                          return (
-                            <Link
-                              key={item.klaster_id}
-                              to={`/klaster/${item.klaster_id}`}
-                              className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 group"
-                            >
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-slate-800 group-hover:text-blue-600 truncate transition-colors">
-                                  {item.label ?? item.kategori}
-                                </p>
-                                <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                                  {item.sekolah_nama}
-                                </p>
-                              </div>
-                              <span
-                                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold tabular-nums ${urg.kelas}`}
-                              >
-                                {item.skor_prioritas}
-                              </span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </ScrollReveal>
-              </div>
-            </div>
-          </>
+          </div>
         )}
       </div>
 

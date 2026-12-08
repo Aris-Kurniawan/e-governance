@@ -211,19 +211,6 @@ export default function DaftarKlaster() {
       {/* Mobile Breadcrumb */}
       <MobileBreadcrumb items={[{ label: "Beranda", to: "/" }, { label: "Daftar Klaster" }]} />
 
-      {/* ── Top Utility Bar (selaras dengan Dashboard Wilayah) ── */}
-      <div className="hidden sm:block border-b border-slate-200/80 bg-white py-2.5">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
-            <span className="font-bold text-[#0B3052] tracking-wide uppercase text-[11px] truncate">
-              PORTAL RESMI AUDIT DAPODIK
-            </span>
-            <span className="text-slate-300">|</span>
-            <span className="truncate">Klaster Isu Kec. Lamongan</span>
-          </div>
-        </div>
-      </div>
-
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-6 w-full overflow-x-hidden">
         {/* ── Overview Header Row ── */}
         <ScrollReveal direction="up" duration={500}>

@@ -206,23 +206,20 @@ export default function Registrasi() {
     : "/login"
 
   const selectClass =
-    "w-full h-[58px] appearance-none rounded-xl border border-white/10 bg-white/[0.06] pl-4 pr-10 pt-6 pb-2 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60 [&>option]:text-slate-900"
+    "w-full h-[58px] appearance-none rounded-xl border border-white/10 bg-white/[0.06] pl-4 pr-10 pt-6 pb-2 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-300/40 [&>option]:text-slate-900"
 
   return (
     <div className="space-y-6">
-      {/* ── Header gaya mockup ── */}
+      {/* ── Header (tanpa "MULAI GRATIS") ── */}
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-400">
-          Mulai Gratis
-        </p>
-        <h1 className="mt-3 text-[32px] sm:text-[38px] font-extrabold leading-[1.12] tracking-tight text-white">
-          Buat akun baru<span className="text-blue-400">.</span>
+        <h1 className="text-[32px] sm:text-[38px] font-extrabold leading-[1.12] tracking-tight text-white">
+          Buat akun baru<span className="text-sky-300">.</span>
         </h1>
-        <p className="mt-3 text-sm text-white/55">
+        <p className="mt-2.5 text-sm text-white/55">
           Sudah memiliki akun terdaftar?{" "}
           <Link
             to={loginLink}
-            className="font-semibold text-blue-400 hover:text-blue-300 transition-colors"
+            className="font-semibold text-sky-300 hover:text-sky-200 transition-colors"
           >
             Masuk di sini
           </Link>
@@ -230,11 +227,11 @@ export default function Registrasi() {
       </div>
 
       {redirect && (
-        <div className="flex items-start gap-3 rounded-xl border border-blue-400/25 bg-blue-400/10 p-3.5 text-xs text-blue-200">
-          <ShieldAlert className="h-4 w-4 text-blue-300 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 rounded-xl border border-white/15 bg-white/[0.06] p-3.5 text-xs text-slate-200">
+          <ShieldAlert className="h-4 w-4 text-sky-300 shrink-0 mt-0.5" />
           <div>
             <span className="font-bold block">Pendaftaran untuk Melaporkan Fasilitas</span>
-            <p className="text-[11px] text-blue-200/80 mt-0.5 leading-relaxed">
+            <p className="text-[11px] text-white/70 mt-0.5 leading-relaxed">
               Daftarkan akun warga/pelajar untuk melanjutkan pelaporan. Data NIK/NISN
               akan diverifikasi silang dengan Dapodik resmi.
             </p>
@@ -245,7 +242,7 @@ export default function Registrasi() {
       {/* ── Progress & estimasi ── */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="rounded-full border border-blue-400/25 bg-blue-400/10 px-3 py-1 text-[11px] font-bold text-blue-300">
+          <span className="rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-[11px] font-bold text-slate-200">
             {step === 1 ? "TAHAP 1 DARI 2: KREDENSIAL AKUN" : "TAHAP 2 DARI 2: VERIFIKASI IDENTITAS"}
           </span>
           <span className="flex items-center gap-1.5 text-xs text-white/40 font-medium">
@@ -255,7 +252,7 @@ export default function Registrasi() {
         </div>
         <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
           <div
-            className="h-full bg-blue-500 transition-all duration-300"
+            className="h-full bg-[#1D4ED8] transition-all duration-300"
             style={{ width: step === 1 ? "50%" : "100%" }}
           />
         </div>
@@ -266,7 +263,7 @@ export default function Registrasi() {
         <div className="flex flex-col items-center">
           <div
             className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-colors ${
-              step === 1 ? "bg-blue-500 text-white" : "bg-emerald-500/90 text-white"
+              step === 1 ? "bg-[#1D4ED8] text-white" : "bg-emerald-600 text-white"
             }`}
           >
             {step === 2 ? <Check className="h-4 w-4" /> : "1"}
@@ -278,14 +275,14 @@ export default function Registrasi() {
 
         <div
           className={`h-0.5 w-24 sm:w-32 transition-colors -mt-4 ${
-            step === 2 ? "bg-blue-500" : "bg-white/15"
+            step === 2 ? "bg-[#1D4ED8]" : "bg-white/15"
           }`}
         />
 
         <div className="flex flex-col items-center">
           <div
             className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-colors ${
-              step === 2 ? "bg-blue-500 text-white" : "border border-white/20 text-white/40"
+              step === 2 ? "bg-[#1D4ED8] text-white" : "border border-white/20 text-white/40"
             }`}
           >
             2
@@ -396,7 +393,7 @@ export default function Registrasi() {
             </Link>
             <Button
               type="submit"
-              className="h-12 flex-1 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-bold text-sm shadow-lg shadow-blue-500/25 transition-colors cursor-pointer flex items-center justify-center gap-2"
+              className="h-12 flex-1 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
               Selanjutnya <ArrowRight className="h-4 w-4" />
             </Button>
@@ -444,7 +441,7 @@ export default function Registrasi() {
                   onClick={() => setPeran(r.id)}
                   className={`rounded-2xl p-4 cursor-pointer transition-all border ${
                     peran === r.id
-                      ? "border-blue-500/60 bg-blue-500/10 ring-1 ring-blue-500/40"
+                      ? "border-sky-300/40 bg-white/[0.09] ring-1 ring-sky-300/25"
                       : "border-white/10 bg-white/[0.04] hover:border-white/20"
                   }`}
                 >
@@ -452,7 +449,7 @@ export default function Registrasi() {
                     <div className="flex items-center gap-2">
                       <div
                         className={`h-4 w-4 rounded-full border flex items-center justify-center ${
-                          peran === r.id ? "border-blue-500 bg-blue-500" : "border-white/30"
+                          peran === r.id ? "border-[#1D4ED8] bg-[#1D4ED8]" : "border-white/30"
                         }`}
                       >
                         {peran === r.id && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
@@ -460,7 +457,7 @@ export default function Registrasi() {
                       <span className="font-bold text-white text-xs sm:text-sm">{r.title}</span>
                     </div>
                     {r.badge && (
-                      <span className="rounded-full bg-blue-500/90 px-2 py-0.5 text-[9px] font-bold text-white uppercase shrink-0">
+                      <span className="rounded-full bg-[#1D4ED8] px-2 py-0.5 text-[9px] font-bold text-white uppercase shrink-0">
                         {r.badge}
                       </span>
                     )}
@@ -648,8 +645,8 @@ export default function Registrasi() {
           </div>
 
           {/* Amanat UU PDP */}
-          <div className="rounded-2xl border border-blue-400/20 bg-blue-500/[0.08] p-4 flex items-start gap-3 text-xs">
-            <ShieldCheck className="h-5 w-5 text-blue-300 shrink-0 mt-0.5" />
+          <div className="rounded-2xl border border-white/15 bg-white/[0.05] p-4 flex items-start gap-3 text-xs">
+            <ShieldCheck className="h-5 w-5 text-sky-300 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h4 className="font-bold text-white text-xs">
                 Amanat Perlindungan Data Anak &amp; Warga (UU PDP No. 27/2022)
@@ -674,7 +671,7 @@ export default function Registrasi() {
             <Button
               type="submit"
               disabled={loading}
-              className="h-12 flex-1 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-bold text-sm shadow-lg shadow-blue-500/25 transition-colors cursor-pointer flex items-center justify-center gap-2"
+              className="h-12 flex-1 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
               {loading ? "Memproses..." : (
                 <>

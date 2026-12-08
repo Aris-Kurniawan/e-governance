@@ -13,13 +13,11 @@ import {
   ChevronRight,
   Lock,
   ShieldCheck,
-  Sparkles,
   ThumbsUp,
   Activity,
   Landmark,
   Building2,
   FileCheck,
-  Gauge,
   Bot,
   LineChart,
   MapPin,
@@ -36,32 +34,47 @@ const FAQ_ITEMS = [
   {
     question: "Apakah identitas pelapor dan data NIK dilindungi?",
     answer:
-      "Ya. Data NIK pelapor dienkripsi menggunakan standar AES-256 sesuai mandat UU PDP No. 27/2022 dan metadata lokasi EXIF pada foto dibersihkan secara otomatis sebelum disimpan.",
+      "Ya. Data NIK pelapor dienkripsi sesuai standar UU PDP No. 27/2022 dan metadata lokasi GPS pada foto dibersihkan secara otomatis sebelum disimpan.",
   },
   {
     question: "Bagaimana sistem mengelompokkan laporan warga yang serupa?",
     answer:
-      "SIMAKIS menggunakan algoritma klasterisasi teks berbasis AI untuk menggabungkan keluhan serupa pada sekolah yang sama ke dalam satu klaster isu, sehingga tidak terjadi penumpukan aduan duplikat.",
+      "SIMAKIS mengelompokkan keluhan serupa pada sekolah yang sama secara otomatis ke dalam satu klaster isu, sehingga tidak terjadi penumpukan aduan duplikat.",
   },
   {
-    question: "Bagaimana cara kerja sistem dukungan suara (1 NIK 1 Vote)?",
+    question: "Bagaimana cara kerja dukungan suara (1 NIK 1 Vote) dan penentuan prioritas?",
     answer:
-      "Setiap warga terverifikasi berhak memberikan satu suara dukungan pada klaster isu yang dianggap paling mendesak. Dukungan suara warga ikut menambah skor prioritas perbaikan (P_k).",
-  },
-  {
-    question: "Bagaimana skor prioritas perbaikan sekolah ditentukan?",
-    answer:
-      "Skor prioritas dihitung secara objektif dari kombinasi 70% fakta laporan lapangan warga dan 30% data audit Dapodik resmi, lalu ditambah jumlah dukungan suara warga pada klaster terkait.",
+      "Setiap warga terverifikasi berhak memberikan satu suara dukungan pada klaster isu paling mendesak. Skor prioritas dihitung dari kombinasi 70% kondisi laporan lapangan dan 30% data Dapodik resmi, ditambah dukungan suara warga.",
   },
   {
     question: "Bagaimana cara memantau tindak lanjut laporan saya?",
     answer:
-      "Anda dapat memantau status verifikasi dinas, penetapan prioritas, hingga progres pengerjaan secara terbuka melalui halaman Riwayat Laporan dan Dashboard Wilayah.",
+      "Anda dapat memantau status verifikasi dinas hingga progres pengerjaan secara terbuka melalui halaman Riwayat Laporan dan Dashboard Wilayah.",
   },
   {
-    question: "Apakah pelaporan di SIMAKIS dipungut biaya?",
+    question: "Siapa saja yang dapat mendaftar dan membuat laporan di SIMAKIS?",
     answer:
-      "Tidak. Seluruh layanan pelaporan, pemantauan klaster isu, dan transparansi data sarpras di SIMAKIS Kecamatan Lamongan sepenuhnya gratis bagi masyarakat.",
+      "Masyarakat umum, orang tua/wali murid, maupun pelajar dapat mendaftar menggunakan email aktif dan nomor WhatsApp. Pelajar dapat menggunakan KIA atau Kartu Pelajar saat verifikasi identitas.",
+  },
+  {
+    question: "Untuk apa kode ID unik (UUID) yang muncul setelah laporan dikirim?",
+    answer:
+      "Kode UUID berfungsi sebagai nomor registrasi resmi laporan Anda. Anda dapat menyalin atau mencari kode tersebut di halaman Riwayat Laporan untuk memantau status verifikasi dan alur pengerjaannya.",
+  },
+  {
+    question: "Fasilitas atau kerusakan sekolah apa saja yang dapat dilaporkan?",
+    answer:
+      "SIMAKIS berfokus pada sarana dan prasarana fisik sekolah, meliputi ruang belajar (atap, dinding, lantai, perabot kelas), sanitasi (toilet dan saluran air), serta utilitas pendukung seperti instalasi listrik dan air bersih.",
+  },
+  {
+    question: "Kapan laporan baru saya masuk ke dalam daftar Klaster Isu?",
+    answer:
+      "Laporan yang dikirim langsung tercatat di Riwayat Laporan. Proses pengelompokan otomatis laporan serupa ke dalam klaster isu sekolah dijalankan secara berkala oleh sistem sebelum ditinjau lebih lanjut oleh Dinas Pendidikan.",
+  },
+  {
+    question: "Apa arti status Menunggu Verifikasi, Terverifikasi, dan Dalam Pengerjaan?",
+    answer:
+      "Menunggu Verifikasi berarti laporan sudah masuk dan sedang menunggu peninjauan petugas Dinas. Terverifikasi menandakan laporan telah divalidasi, sedangkan Dalam Pengerjaan menunjukkan proses perbaikan fisik sedang berlangsung.",
   },
 ]
 
@@ -118,48 +131,15 @@ export default function Landing() {
                     Jelajahi Peta Sekolah
                   </Link>
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => window.dispatchEvent(new CustomEvent("open-simakis-coachmarks"))}
-                  className="text-blue-700 hover:text-blue-800 hover:bg-blue-50/80 font-semibold px-4 py-3.5 h-auto rounded-xl text-sm transition-colors cursor-pointer"
-                >
-                  <Sparkles className="h-4 w-4 mr-1.5" />
-                  Panduan Fitur
-                </Button>
               </div>
 
               {/* Indikator Status Autentikasi Pelapor */}
               {!isAuthenticated && (
-                <div className="mt-4 flex items-center gap-2 text-xs text-slate-600 font-medium bg-white/70 backdrop-blur-sm border border-slate-200/70 rounded-lg px-3 py-1.5 w-fit">
+                <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                   <Lock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <span>Pelaporan membutuhkan akun warga terverifikasi (Wajib Masuk / Daftar)</span>
-                </div>
+                  <span>Pelaporan membutuhkan akun warga terverifikasi (Masuk / Daftar).</span>
+                </p>
               )}
-
-              {/* Kategori Populer */}
-              <div className="mt-6 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase shrink-0 whitespace-nowrap">
-                  Kategori Populer:
-                </span>
-                {[
-                  { label: "Ruang Kelas", icon: Building2 },
-                  { label: "Sanitasi & Toilet", icon: ShieldCheck },
-                  { label: "Perpustakaan", icon: FileCheck },
-                  { label: "Laboratorium", icon: Gauge },
-                ].map((kat) => {
-                  const Icon = kat.icon
-                  return (
-                    <span
-                      key={kat.label}
-                      className="group inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-xs cursor-pointer select-none whitespace-nowrap transition-all duration-200 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 hover:shadow-md hover:-translate-y-0.5 active:scale-95 active:translate-y-0"
-                    >
-                      <Icon className="h-3.5 w-3.5 text-blue-600 transition-colors group-hover:text-blue-700" />
-                      {kat.label}
-                    </span>
-                  )
-                })}
-              </div>
             </div>
 
             {/* Right Floating Preview Ticket Card – disembunyikan di mobile */}
@@ -170,20 +150,6 @@ export default function Landing() {
                 glare={true}
                 className="relative rounded-3xl p-1 bg-transparent border-0 shadow-none cursor-pointer"
               >
-                {/* Kartu kecil melayang: sekolah tervalidasi (Iconify Solar Verified Check) */}
-                <div
-                  style={{ transform: "translateZ(36px)" }}
-                  className="absolute -top-11 left-0 z-30 flex items-center gap-2.5 rounded-xl border border-blue-200/80 bg-white px-3.5 py-2.5 shadow-lg shadow-blue-100/60 transition-transform duration-200"
-                >
-                  <div className="h-8 w-8 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-                    <CoachMarkIcon icon="solar:verified-check-bold-duotone" className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div className="leading-tight">
-                    <span className="block text-xs font-bold text-[#0B3052]">Unit Sekolah Terintegrasi</span>
-                    <span className="block text-[10px] text-slate-500">Laporan Terverifikasi · Kec. Lamongan</span>
-                  </div>
-                </div>
-
                 {/* Pembungkus Drop Shadow agar bayangan mengikuti lekukan potongan tiket */}
                 <div
                   style={{
@@ -271,38 +237,6 @@ export default function Landing() {
                       </div>
                     </div>
                   </div>
-                </div>
-
-                {/* Kartu melayang: AI Consensus (Iconify Solar CPU Bolt) */}
-                <div
-                  style={{ transform: "translateZ(42px)" }}
-                  className="absolute -bottom-12 -left-6 z-30 rounded-xl border border-blue-200/80 bg-white px-3.5 py-2.5 shadow-lg shadow-blue-100/60 transition-transform duration-200"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-                      <CoachMarkIcon icon="solar:cpu-bolt-bold-duotone" className="h-4 w-4 text-blue-600" />
-                    </div>
-                    <div className="leading-tight">
-                      <span className="block text-[11px] font-bold text-[#0B3052]">AI Consensus: 0.88</span>
-                      <span className="block text-[10px] text-slate-500">Kualitas Klaster</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Pil isu mendesak (Putih-Biru) */}
-                <div
-                  style={{ transform: "translateZ(38px)" }}
-                  className="absolute -top-4 right-5 z-30 rounded-full bg-blue-50 border border-blue-200 px-3 py-1.5 text-[10px] font-bold text-blue-700 shadow-sm"
-                >
-                  4 Isu Mendesak
-                </div>
-
-                {/* Pil status antrean */}
-                <div
-                  style={{ transform: "translateZ(46px)" }}
-                  className="absolute -bottom-4 right-24 z-30 rounded-full bg-[#0B3052] px-4 py-2 text-[10px] font-bold text-white shadow-lg"
-                >
-                  Status: Masuk Antrian Prioritas Dinas
                 </div>
               </TiltCard>
             </div>
@@ -414,11 +348,11 @@ export default function Landing() {
                   Pelaporan Aman &amp; Bebas Cemas
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed flex-1">
-                  Pembersihan metadata EXIF lokasi otomatis dan enkripsi berstandar
-                  AES-256 pada NIK warga sesuai mandat UU PDP No. 27/2022.
+                  Lokasi GPS pada foto dibersihkan otomatis dan identitas NIK pelapor
+                  dienkripsi sesuai perlindungan data pribadi (UU PDP No. 27/2022).
                 </p>
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-blue-600">
-                  <span>Sanitasi Kriptografi 100%</span>
+                  <span>Privasi Pelapor Terlindungi</span>
                   <ChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                 </div>
               </TiltCard>
@@ -442,7 +376,7 @@ export default function Landing() {
                   sekolah yang sama secara otomatis tanpa spam aduan duplikat.
                 </p>
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-blue-600">
-                  <span>Cosine Distance Matching</span>
+                  <span>Pengelompokan Isu Otomatis</span>
                   <ChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                 </div>
               </TiltCard>
@@ -463,10 +397,10 @@ export default function Landing() {
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed flex-1">
                   Komunitas orang tua murid dan warga dapat memvote isu paling mendesak
-                  agar skor prioritas anggaran daerah (P_k) meningkat.
+                  agar skor prioritas perbaikan sekolah meningkat.
                 </p>
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-blue-600">
-                  <span>Konsensus Warga Transparan</span>
+                  <span>Dukungan 1 NIK 1 Suara</span>
                   <ChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                 </div>
               </TiltCard>
@@ -490,7 +424,7 @@ export default function Landing() {
                   pelaksanaan SPK tender, hingga serah terima fisik (BAST).
                 </p>
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-blue-600">
-                  <span>Status Ledger D-32 Terbuka</span>
+                  <span>Progres Terbuka untuk Publik</span>
                   <ChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                 </div>
               </TiltCard>
@@ -632,7 +566,7 @@ export default function Landing() {
                   </div>
                   <div>
                     <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
-                      3. Skor Prioritas Final (Pₖ)
+                      3. Skor Prioritas Final
                     </h3>
                     <p className="text-[10px] text-slate-500">
                       Penentuan Akhir Susunan Fisik oleh Dinas
@@ -672,7 +606,7 @@ export default function Landing() {
                 </div>
                 <h3 className="text-sm font-bold text-slate-900">1. Skor Keparahan Fasilitas</h3>
                 <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                  Matriks 100 Poin Berdasarkan Matriks Kerusakan Fisik
+                  Skala 100 poin dari tingkat kerusakan fisik di lapangan
                 </p>
                 <div className="mt-3.5 h-2 rounded-full bg-slate-100 overflow-hidden flex">
                   <div className="h-full w-[70%] bg-blue-600" />
@@ -715,7 +649,7 @@ export default function Landing() {
                     </div>
                     <div className="leading-tight">
                       <span className="block text-sm font-extrabold text-slate-900">+1.0 Poin per Suara</span>
-                      <span className="block text-[10px] text-slate-500">Menjangkau 471 Warga Lamongan</span>
+                      <span className="block text-[10px] text-slate-500">1 NIK = 1 Suara Warga</span>
                     </div>
                   </div>
                 </div>
@@ -737,7 +671,7 @@ export default function Landing() {
                     <LineChart className="h-5 w-5" />
                   </div>
                 </div>
-                <h3 className="text-sm font-bold text-slate-900">3. Skor Prioritas Final (Pₖ)</h3>
+                <h3 className="text-sm font-bold text-slate-900">3. Skor Prioritas Final</h3>
                 <p className="text-[11px] text-slate-500 mt-1 leading-snug">
                   Penentuan Akhir Susunan Fisik oleh Dinas
                 </p>
@@ -768,10 +702,7 @@ export default function Landing() {
             {/* Kolom Kiri: Tag & Judul FAQ (Terbit dari Samping Kiri) */}
             <div className="lg:col-span-4 lg:sticky lg:top-28">
               <ScrollReveal direction="right" distance={40} duration={950} once={false}>
-                <span className="inline-block font-mono text-xs sm:text-sm font-bold tracking-wider text-blue-600">
-                  [ FAQ ]
-                </span>
-                <h2 className="mt-3 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0B3052] tracking-tight leading-tight">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0B3052] tracking-tight leading-tight">
                   Pertanyaan yang sering diajukan
                 </h2>
                 <p className="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed">

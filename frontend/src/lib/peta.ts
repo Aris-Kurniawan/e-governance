@@ -27,6 +27,18 @@ export interface FilterTitikOptions {
   status?: TitikStatus
 }
 
+/** Validasi koordinat geografis nyata (menolak null, NaN, dan 0,0 / Null Island). */
+export function isKoordinatValid(
+  lintang: number | null | undefined,
+  bujur: number | null | undefined,
+): boolean {
+  if (typeof lintang !== "number" || typeof bujur !== "number") return false
+  if (!Number.isFinite(lintang) || !Number.isFinite(bujur)) return false
+  if (lintang === 0 && bujur === 0) return false
+  // Wilayah Indonesia (lintang -11..6, bujur 95..141)
+  return lintang >= -11 && lintang <= 6 && bujur >= 95 && bujur <= 141
+}
+
 /** Ambang warna pin: >70 kritis, 40–70 sedang, <40 rendah (legenda peta). */
 export function statusDariSkor(skor: number): TitikStatus {
   if (skor > 70) return "kritis"

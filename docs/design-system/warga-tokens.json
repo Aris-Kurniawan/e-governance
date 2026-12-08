@@ -1,0 +1,132 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "meta": {
+    "name": "SIMAKIS Warga Public Bento Design System",
+    "version": "2.1.0",
+    "standard": "W3C DTCG 2025.10",
+    "wcagBaseline": "WCAG 2.2 AA",
+    "principle": "FE Web SIMAKIS Warga Color Tokens + Dashboard Admin Bento Geometry"
+  },
+  "primitive": {
+    "color": {
+      "navy": {
+        "800": { "$type": "color", "$value": "#0B3052", "$description": "Brand Navy utama FE SIMAKIS Warga" },
+        "900": { "$type": "color", "$value": "#07213A", "$description": "Hover state tombol primer" }
+      },
+      "blue": {
+        "50":  { "$type": "color", "$value": "#EFF6FF", "$description": "Tint biru lembut KPI icon box & stat strip" },
+        "100": { "$type": "color", "$value": "#DBEAFE", "$description": "Track progress bar & divider biru" },
+        "200": { "$type": "color", "$value": "#BFDBFE", "$description": "Border kategori & badge info" },
+        "600": { "$type": "color", "$value": "#2563EB", "$description": "Interactive accent, eyebrow label, chart bar" },
+        "700": { "$type": "color", "$value": "#1D4ED8", "$description": "Text label kategori & hover link" },
+        "800": { "$type": "color", "$value": "#1E40AF", "$description": "Text pill kategori kontras tinggi" }
+      },
+      "slate": {
+        "0":   { "$type": "color", "$value": "#FFFFFF", "$description": "Permukaan kartu & tabel" },
+        "50":  { "$type": "color", "$value": "#F8FAFC", "$description": "Canvas utama halaman Warga" },
+        "100": { "$type": "color", "$value": "#F1F5F9", "$description": "Header pill tabel, segmented track, icon surface" },
+        "200": { "$type": "color", "$value": "#E2E8F0", "$description": "Border kartu Bento & row card" },
+        "300": { "$type": "color", "$value": "#CBD5E1", "$description": "Border luar kontainer utama" },
+        "400": { "$type": "color", "$value": "#94A3B8", "$description": "Ikon non-teks / placeholder (jangan untuk body text)" },
+        "500": { "$type": "color", "$value": "#64748B", "$description": "Text muted & table caption di atas #FFFFFF" },
+        "600": { "$type": "color", "$value": "#475569", "$description": "Text secondary di atas #F8FAFC & #FFFFFF" },
+        "900": { "$type": "color", "$value": "#0F172A", "$description": "Judul utama & sel teks primer" }
+      },
+      "emerald": {
+        "50":  { "$type": "color", "$value": "#ECFDF5" },
+        "200": { "$type": "color", "$value": "#A7F3D0" },
+        "500": { "$type": "color", "$value": "#10B981" },
+        "700": { "$type": "color", "$value": "#047857" },
+        "800": { "$type": "color", "$value": "#065F46" }
+      },
+      "amber": {
+        "50":  { "$type": "color", "$value": "#FFFBEB" },
+        "200": { "$type": "color", "$value": "#FDE68A" },
+        "500": { "$type": "color", "$value": "#F59E0B" },
+        "700": { "$type": "color", "$value": "#B45309" },
+        "800": { "$type": "color", "$value": "#92400E" }
+      },
+      "rose": {
+        "50":  { "$type": "color", "$value": "#FFF1F2" },
+        "200": { "$type": "color", "$value": "#FECDD3" },
+        "600": { "$type": "color", "$value": "#E11D48" },
+        "700": { "$type": "color", "$value": "#BE123C" },
+        "800": { "$type": "color", "$value": "#9F1239" }
+      }
+    },
+    "geometry": {
+      "cardRadius": { "$type": "dimension", "$value": "20px", "$description": "Bento Card radius (selaras Dashboard Admin)" },
+      "rowRadius":  { "$type": "dimension", "$value": "12px", "$description": "Bento Table Row card & inner box radius" },
+      "inputRadius":{ "$type": "dimension", "$value": "12px" },
+      "pillRadius": { "$type": "dimension", "$value": "9999px" },
+      "cardPadding":{ "$type": "dimension", "$value": "20px" },
+      "gridGap":    { "$type": "dimension", "$value": "16px" }
+    },
+    "typography": {
+      "fontFamily": {
+        "sans": { "$type": "fontFamily", "$value": ["Plus Jakarta Sans", "Inter", "system-ui", "sans-serif"] },
+        "mono": { "$type": "fontFamily", "$value": ["JetBrains Mono", "ui-monospace", "monospace"] }
+      }
+    }
+  },
+  "semantic": {
+    "warga": {
+      "bg.canvas":          { "$value": "{primitive.color.slate.50}" },
+      "bg.surface":         { "$value": "{primitive.color.slate.0}" },
+      "bg.surfaceSubtle":   { "$value": "{primitive.color.slate.100}" },
+      "bg.tintBlue":        { "$value": "{primitive.color.blue.50}" },
+      "text.brand":         { "$value": "{primitive.color.navy.800}" },
+      "text.primary":       { "$value": "{primitive.color.slate.900}" },
+      "text.secondary":     { "$value": "{primitive.color.slate.600}" },
+      "text.muted":         { "$value": "{primitive.color.slate.500}" },
+      "text.accent":        { "$value": "{primitive.color.blue.600}" },
+      "border.card":        { "$value": "{primitive.color.slate.200}" },
+      "border.strong":      { "$value": "{primitive.color.slate.300}" },
+      "border.blue":        { "$value": "{primitive.color.blue.200}" },
+      "action.primary.bg":  { "$value": "{primitive.color.navy.800}" },
+      "action.primary.hov": { "$value": "{primitive.color.navy.900}" },
+      "action.primary.fg":  { "$value": "{primitive.color.slate.0}" },
+      "status.success.bg":  { "$value": "{primitive.color.emerald.50}" },
+      "status.success.fg":  { "$value": "{primitive.color.emerald.800}" },
+      "status.success.bd":  { "$value": "{primitive.color.emerald.200}" },
+      "status.warning.bg":  { "$value": "{primitive.color.amber.50}" },
+      "status.warning.fg":  { "$value": "{primitive.color.amber.800}" },
+      "status.warning.bd":  { "$value": "{primitive.color.amber.200}" },
+      "status.danger.bg":   { "$value": "{primitive.color.rose.50}" },
+      "status.danger.fg":   { "$value": "{primitive.color.rose.800}" },
+      "status.danger.bd":   { "$value": "{primitive.color.rose.200}" },
+      "status.info.bg":     { "$value": "{primitive.color.blue.50}" },
+      "status.info.fg":     { "$value": "{primitive.color.blue.800}" },
+      "status.info.bd":     { "$value": "{primitive.color.blue.200}" }
+    }
+  },
+  "component": {
+    "bentoCard": {
+      "background": "{semantic.warga.bg.surface}",
+      "border": "1px solid {semantic.warga.border.card}",
+      "borderRadius": "{primitive.geometry.cardRadius}",
+      "padding": "{primitive.geometry.cardPadding}"
+    },
+    "bentoKpiCard": {
+      "background": "{semantic.warga.bg.surface}",
+      "border": "1px solid {semantic.warga.border.card}",
+      "borderRadius": "{primitive.geometry.cardRadius}",
+      "iconBoxBg": "{semantic.warga.bg.tintBlue}",
+      "iconColor": "{semantic.warga.text.accent}",
+      "valueColor": "{semantic.warga.text.brand}"
+    },
+    "bentoTable": {
+      "headerBg": "{semantic.warga.bg.surfaceSubtle}",
+      "headerRadius": "{primitive.geometry.rowRadius}",
+      "rowBg": "{semantic.warga.bg.surface}",
+      "rowBorder": "1px solid {semantic.warga.border.card}",
+      "rowRadius": "{primitive.geometry.rowRadius}",
+      "rowGap": "6px"
+    },
+    "statusPill": {
+      "borderRadius": "{primitive.geometry.pillRadius}",
+      "fontSize": "11px",
+      "fontWeight": "700"
+    }
+  }
+}

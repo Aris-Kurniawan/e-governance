@@ -1,5 +1,6 @@
-import React from "react"
-import { MapContainer as LeafletMapContainer, TileLayer, useMapEvents } from "react-leaflet"
+import React, { useEffect } from "react"
+import { MapContainer as LeafletMapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet"
+import L from "leaflet"
 import type { LatLngExpression } from "leaflet"
 
 export interface MapContainerProps {
@@ -12,15 +13,35 @@ export interface MapContainerProps {
   children?: React.ReactNode
   scrollWheelZoom?: boolean
   onMapClick?: () => void
+  /** Bila diisi, peta otomatis menyesuaikan viewport agar semua titik terlihat. */
+  fitPoints?: [number, number][]
 }
 
-// Inner component to capture clicks on the map background
 function MapEvents({ onMapClick }: { onMapClick?: () => void }) {
   useMapEvents({
     click: () => {
       onMapClick?.()
     },
   })
+  return null
+}
+
+function FitBoundsController({ points }: { points?: [number, number][] }) {
+  const map = useMap()
+  const key = points ? points.map((p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join("|") : ""
+
+  useEffect(() => {
+    if (!points || points.length === 0) return
+    if (points.length === 1) {
+      map.setView(points[0], 14, { animate: false })
+      return
+    }
+    const bounds = L.latLngBounds(points)
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14, animate: false })
+    }
+  }, [map, key])
+
   return null
 }
 
@@ -34,6 +55,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   children,
   scrollWheelZoom = false,
   onMapClick,
+  fitPoints,
 }) => {
   const tileUrl =
     (import.meta as any).env?.VITE_MAP_TILE_URL ||
@@ -54,6 +76,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url={tileUrl}
         />
+        {fitPoints && fitPoints.length > 0 && <FitBoundsController points={fitPoints} />}
         {onMapClick && <MapEvents onMapClick={onMapClick} />}
         {children}
       </LeafletMapContainer>

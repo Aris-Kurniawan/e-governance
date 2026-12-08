@@ -22,7 +22,7 @@ import { listSekolah, detailSekolah } from "@/lib/api/sekolah"
 import type { KondisiSarana } from "@/lib/api/types"
 import { MapContainer, SeverityMarker, MapLegend } from "@/components/map"
 import { AreaTrendChart, HorizontalBarChart } from "@/components/charts"
-import { filterTitikPeta, statusDariSkor } from "@/lib/peta"
+import { filterTitikPeta, isKoordinatValid, statusDariSkor } from "@/lib/peta"
 
 interface KlasterRingkas {
   klasterId: string
@@ -135,7 +135,7 @@ export default function PetaSebaranDinas() {
   // sekolah tanpa koordinat tidak dipetakan (bukan titik rekaan).
   const titikSekolah = useMemo<PointItem[]>(() => {
     return daftarSekolah
-      .filter((s) => typeof s.lintang === "number" && typeof s.bujur === "number")
+      .filter((s) => isKoordinatValid(s.lintang, s.bujur))
       .map((s) => {
         const klasters = klasterPerSekolah.get(s.npsn) ?? []
         const top = klasters[0]
@@ -532,6 +532,7 @@ export default function PetaSebaranDinas() {
         <MapContainer
           center={[-7.1197, 112.4145]}
           zoom={13}
+          fitPoints={titikTerfilter.map((p) => [p.lat, p.lng])}
           className=""
           style={{ height: "100%", width: "100%" }}
           scrollWheelZoom={false}

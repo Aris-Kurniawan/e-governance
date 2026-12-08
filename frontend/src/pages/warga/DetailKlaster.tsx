@@ -18,16 +18,13 @@ import { ApiError } from "@/lib/api/errors"
 import {
   ChevronRight,
   ArrowLeft,
-  FileText,
-  CalendarDays,
-  Info,
+  ArrowRight,
   Inbox,
   ThumbsUp,
   CheckCircle2,
   Clock3,
   LogIn,
   AlertTriangle,
-  ShieldQuestion,
 } from "@/components/ui/iconify-icons"
 
 // Label kategori klaster — memakai taksonomi backend v1 (INTERFACES.md §5).
@@ -47,7 +44,7 @@ function formatTanggal(iso: string): string {
 }
 
 function prioritasLabel(skor: number): string {
-  if (skor >= 70) return "Prioritas Tinggi"
+  if (skor >= 70) return "Prioritas Kritis"
   if (skor >= 40) return "Prioritas Sedang"
   return "Prioritas Rendah"
 }
@@ -55,16 +52,7 @@ function prioritasLabel(skor: number): string {
 function prioritasBadgeCls(skor: number): string {
   if (skor >= 70) return "bg-rose-50 text-rose-800 border-rose-200"
   if (skor >= 40) return "bg-amber-50 text-amber-800 border-amber-200"
-  return "bg-blue-50 text-blue-800 border-blue-200"
-}
-
-const STATUS_PENJELASAN: Record<string, string> = {
-  terverifikasi:
-    "Klaster telah diverifikasi oleh Verifikator Dinas dan masuk dalam daftar tindak lanjut prioritas.",
-  menunggu_verifikasi:
-    "Menunggu hasil verifikasi Verifikator Dinas sebelum klaster ditindaklanjuti.",
-  tidak_terverifikasi:
-    "Laporan dalam klaster ini belum dapat ditindaklanjuti sebagai isu valid — periksa catatan verifikasi Dinas.",
+  return "bg-primary-light text-primary border-primary-border"
 }
 
 export default function DetailKlaster() {
@@ -79,8 +67,6 @@ export default function DetailKlaster() {
   )
 
   // ── F3.2 (PAGE_STATES §A3) — status vote akun ini pada klaster ────────────
-  // Tamu: fetch dilewati (resolve null → state "empty"), tombol mengarahkan
-  // ke login. Login: `GET /vote/status/{id}` (INTERFACES §6).
   const { state: voteState, refetch: refetchVote } = useFetch(
     () => (isAuthenticated && klasterId ? statusVote(klasterId) : Promise.resolve(null)),
     [klasterId, isAuthenticated],
@@ -113,6 +99,7 @@ export default function DetailKlaster() {
       })
       setKonfirmasiOpen(false)
       refetchVote()
+      refetch()
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "ALREADY_VOTED") {
@@ -140,8 +127,16 @@ export default function DetailKlaster() {
   // ── Memuat / gagal ────────────────────────────────────────────────────────
   if (state.status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-slate-500">
-        Memuat data klaster...
+      <div className="min-h-screen bg-[#F8FAFC] pb-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 space-y-5 animate-pulse">
+          <div className="h-4 w-64 rounded bg-slate-200" />
+          <div className="h-14 w-96 rounded-xl bg-slate-200" />
+          <div className="h-36 rounded-2xl bg-white border border-slate-200/80" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-8 h-72 rounded-2xl bg-white border border-slate-200/80" />
+            <div className="lg:col-span-4 h-72 rounded-2xl bg-white border border-slate-200/80" />
+          </div>
+        </div>
       </div>
     )
   }
@@ -165,7 +160,7 @@ export default function DetailKlaster() {
           </p>
           <div className="flex justify-center gap-3">
             {!notFound && (
-              <Button onClick={refetch} className="bg-[#0B3052] hover:bg-[#07213A] text-white text-sm">
+              <Button onClick={refetch} className="bg-primary hover:opacity-90 text-white text-sm">
                 Coba Lagi
               </Button>
             )}
@@ -184,225 +179,259 @@ export default function DetailKlaster() {
 
   const klaster = state.data
   const laporanAnggota = klaster.laporan ?? []
+  const kategoriLabel = KATEGORI_LABEL[klaster.kategori] ?? klaster.kategori
+  const judulKlaster = klaster.label?.trim() ? klaster.label : kategoriLabel
 
   return (
     <div className="bg-[#F8FAFC] min-h-screen pb-16">
-      {/* ── Breadcrumb ── */}
+      {/* ── Breadcrumb bar ── */}
       <div className="border-b border-slate-200/80 bg-white py-3 text-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 flex-wrap gap-2 text-slate-500">
           <div className="flex items-center gap-1.5 font-medium min-w-0 flex-wrap">
-            <Link to="/sekolah" className="text-slate-600 hover:text-[#0B3052]">Direktori Sekolah</Link>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            <Link to={`/sekolah/${klaster.sekolah_npsn}`} className="text-slate-600 hover:text-[#0B3052] truncate max-w-[240px]">
+            <Link to="/sekolah" className="text-slate-600 hover:text-primary transition-colors">
+              Direktori Sekolah
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <Link
+              to={`/sekolah/${klaster.sekolah_npsn}`}
+              className="text-slate-600 hover:text-primary transition-colors truncate max-w-[240px]"
+            >
               {klaster.sekolah_nama ?? klaster.sekolah_npsn}
             </Link>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            <span className="font-bold text-slate-900">Klaster Isu</span>
-            <span className="font-mono text-slate-400 text-[11px] ml-1">{klaster.klaster_id}</span>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <span className="font-bold text-slate-900 font-mono text-[11px]">
+              {klaster.klaster_id.slice(0, 8).toUpperCase()}
+            </span>
           </div>
-
-          <Link
-            to={`/sekolah/${klaster.sekolah_npsn}`}
-            className="flex items-center gap-1 text-[11px] font-semibold text-[#0B3052] hover:underline shrink-0"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Profil Sekolah
-          </Link>
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 space-y-6 w-full max-w-full overflow-x-hidden">
-        {/* ── Header Klaster ── */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-8 shadow-sm space-y-4 sm:space-y-5">
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-            <div className="space-y-3 max-w-3xl">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-500 tracking-wider uppercase flex-wrap">
-                <span>KLASTER ISU WARGA — DINAS PENDIDIKAN KAB. LAMONGAN</span>
-                <span className="text-slate-300">|</span>
-                <span className="font-mono text-slate-400">ID: {klaster.klaster_id}</span>
-              </div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 space-y-5 w-full">
+        {/* ── Page Header (sesuai prototype W06) ── */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+              DETAIL KLASTER ISU
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              Rincian Klaster &amp; Dukungan Warga
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Gabungan aduan lapangan untuk mendorong tindak lanjut Dinas Pendidikan.
+            </p>
+          </div>
 
-              <div className="flex items-baseline gap-3 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-                  {KATEGORI_LABEL[klaster.kategori] ?? klaster.kategori}
-                </h1>
-                <StatusBadge status={klaster.status_verifikasi} />
-              </div>
+          <Link to="/klaster" className="shrink-0">
+            <Button
+              variant="outline"
+              className="rounded-xl border-slate-200 bg-white px-4 h-9 text-xs font-semibold text-primary hover:bg-slate-50 whitespace-nowrap"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Kembali ke Klaster Isu
+            </Button>
+          </Link>
+        </div>
 
-              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 pt-1">
-                <span className="flex items-center gap-1.5">
-                  <FileText className="h-4 w-4 text-slate-400 shrink-0" />
-                  {laporanAnggota.length} laporan warga tergabung
+        {/* ── Klaster Header Card ── */}
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-2.5 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center rounded-full border border-primary-border bg-primary-light px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary">
+                  {kategoriLabel}
                 </span>
+                <StatusBadge status={klaster.status_verifikasi} />
+                <span className="font-mono text-[11px] text-slate-400">
+                  ID: {klaster.klaster_id.slice(0, 8).toUpperCase()}
+                </span>
+              </div>
+
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 capitalize">
+                {judulKlaster}
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
                 <Link
                   to={`/sekolah/${klaster.sekolah_npsn}`}
-                  className="flex items-center gap-1.5 font-semibold text-[#0B3052] hover:underline"
+                  className="font-semibold text-primary hover:underline"
                 >
-                  {klaster.sekolah_nama ?? klaster.sekolah_npsn}
-                  <span className="font-mono text-slate-400 font-normal">NPSN {klaster.sekolah_npsn}</span>
+                  {klaster.sekolah_nama ?? klaster.sekolah_npsn} · NPSN {klaster.sekolah_npsn}
+                </Link>
+                <span className="text-slate-300">·</span>
+                <span className="text-slate-500">
+                  {laporanAnggota.length} laporan warga tergabung
+                </span>
+              </div>
+            </div>
+
+            {/* SkorBox */}
+            <div
+              className={`shrink-0 rounded-2xl border px-6 py-3.5 text-center ${prioritasBadgeCls(klaster.skor_prioritas)}`}
+            >
+              <span className="block text-[10px] font-bold tracking-wider uppercase">
+                SKOR PRIORITAS
+              </span>
+              <span className="block text-3xl font-extrabold leading-tight tabular-nums">
+                {klaster.skor_prioritas}
+              </span>
+              <span className="block text-[11px] font-bold">
+                {prioritasLabel(klaster.skor_prioritas)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── 2-Column Split Grid (8:4 sesuai prototype W06) ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Kolom Kiri (8 cols): Laporan Anggota Klaster */}
+          <div className="lg:col-span-8 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                Laporan Anggota Klaster
+              </h2>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600 shrink-0 tabular-nums">
+                {laporanAnggota.length} laporan
+              </span>
+            </div>
+
+            {laporanAnggota.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 bg-[#F8FAFC] px-4 py-10 text-center space-y-1.5">
+                <Inbox className="h-6 w-6 text-slate-400 mx-auto" />
+                <p className="text-sm font-bold text-slate-700">Detail laporan belum tersedia</p>
+                <p className="text-xs text-slate-500">
+                  Rincian laporan anggota untuk klaster ini belum dimuat.
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {laporanAnggota.map((lap) => (
+                  <li
+                    key={lap.laporan_id}
+                    className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-4 py-3.5 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <span className="text-xs font-bold text-slate-900">
+                        <span className="font-mono">{lap.laporan_id.slice(0, 8).toUpperCase()}</span>
+                        {lap.fasilitas_terkait ? ` · ${lap.fasilitas_terkait}` : ""}
+                      </span>
+                      <span className="text-[11px] text-slate-500 shrink-0">
+                        {formatTanggal(lap.created_at)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{lap.deskripsi}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Kolom Kanan (4 cols): Dukungan Warga + Bobot Penilaian */}
+          <div className="lg:col-span-4 space-y-4">
+            {/* Card: Dukungan Warga (Vote) */}
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                  Dukungan Warga (Vote)
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {sudahVote
+                    ? "Vote Anda sudah tercatat dan terhitung dalam skor prioritas."
+                    : "Satu akun warga = satu suara untuk menaikkan prioritas."}
+                </p>
+              </div>
+
+              {/* Count box */}
+              <div className="rounded-xl border border-primary-border bg-primary-light px-4 py-3 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-800">Dukungan terhitung</span>
+                <span className="text-base font-extrabold text-primary tabular-nums">
+                  {klaster.jumlah_vote_terhitung} Suara
+                </span>
+              </div>
+
+              {/* Action button */}
+              <div>
+                {voteLoading ? (
+                  <Button
+                    disabled
+                    className="w-full sm:w-auto bg-primary text-white text-xs h-10 px-5 rounded-xl opacity-60 cursor-wait whitespace-nowrap"
+                  >
+                    Memuat status vote...
+                  </Button>
+                ) : !isAuthenticated ? (
+                  <Button
+                    onClick={keLogin}
+                    className="w-full sm:w-auto bg-primary hover:opacity-90 text-white text-xs font-semibold h-10 px-5 rounded-xl cursor-pointer whitespace-nowrap"
+                  >
+                    <LogIn className="h-4 w-4 mr-1.5" /> Vote Sekarang
+                  </Button>
+                ) : sudahVote ? (
+                  <Button
+                    disabled
+                    className="w-full sm:w-auto bg-primary-light text-primary border border-primary-border text-xs font-semibold h-10 px-5 rounded-xl cursor-not-allowed whitespace-nowrap"
+                  >
+                    <CheckCircle2 className="h-4 w-4 mr-1.5" /> Sudah Vote
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => setKonfirmasiOpen(true)}
+                    className="w-full sm:w-auto bg-primary hover:opacity-90 text-white text-xs font-semibold h-10 px-5 rounded-xl cursor-pointer whitespace-nowrap"
+                  >
+                    <ThumbsUp className="h-4 w-4 mr-1.5" /> Vote Sekarang
+                  </Button>
+                )}
+              </div>
+
+              {/* Feedback vote */}
+              {voteFeedback && (
+                <div
+                  role="alert"
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold flex items-start justify-between gap-2 ${
+                    voteFeedback.tipe === "gagal"
+                      ? "border-rose-300 bg-rose-50 text-rose-900"
+                      : voteFeedback.tipe === "info"
+                        ? "border-amber-300 bg-amber-50 text-amber-900"
+                        : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                  }`}
+                >
+                  <span className="flex items-start gap-2">
+                    {voteFeedback.tipe === "gagal" ? (
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                    ) : voteFeedback.tipe === "info" ? (
+                      <Clock3 className="h-4 w-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                    )}
+                    <span>{voteFeedback.pesan}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setVoteFeedback(null)}
+                    className="text-current hover:opacity-70 text-[11px] font-bold underline cursor-pointer shrink-0"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              )}
+
+              {/* Divider + Link status */}
+              <div className="border-t border-slate-200/80 pt-3 flex items-center justify-between gap-2 text-xs">
+                <span className="text-slate-500">Riwayat penanganan Dinas</span>
+                <Link
+                  to={`/klaster/${klasterId}/status`}
+                  className="inline-flex items-center gap-1 font-semibold text-primary hover:underline whitespace-nowrap"
+                >
+                  Status Tindak Lanjut <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
 
-            <div className={`shrink-0 rounded-xl border px-5 py-3 text-center ${prioritasBadgeCls(klaster.skor_prioritas)}`}>
-              <span className="block text-[10px] font-bold tracking-wider uppercase">Skor Prioritas</span>
-              <span className="block text-3xl font-extrabold leading-tight">{klaster.skor_prioritas}</span>
-              <span className="block text-[11px] font-bold">{prioritasLabel(klaster.skor_prioritas)}</span>
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
-            <Info className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
-            <span>
-              {STATUS_PENJELASAN[klaster.status_verifikasi] ?? "Status klaster isu terkini."} Skor prioritas dihitung dari
-              keparahan laporan dan dukungan warga — bukan domisili pelapor.
-            </span>
-          </div>
-        </div>
-
-        {/* ── F3.2: Vote / Dukungan Warga (PAGE_STATES §A3) ── */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5 min-w-0">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-500 tracking-wider uppercase">
-                <ThumbsUp className="h-4 w-4 text-primary" />
-                <span>Dukungan Warga</span>
-              </div>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {sudahVote
-                  ? "Vote Anda sudah tercatat dan terhitung dalam skor prioritas isu ini."
-                  : "Berikan dukungan (vote) agar skor prioritas isu ini naik dan lebih cepat ditangani Dinas. Satu akun satu suara."}
-              </p>
-              <Link
-                to={`/klaster/${klasterId}/status`}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
-              >
-                <ShieldQuestion className="h-3.5 w-3.5" /> Lihat status tindak lanjut isu
-              </Link>
-            </div>
-
-            <div className="shrink-0 flex flex-col items-start sm:items-end gap-2">
-              {voteLoading ? (
-                <Button
-                  disabled
-                  className="bg-primary text-white text-xs h-10 px-5 rounded-lg opacity-60 cursor-wait"
-                >
-                  Memuat status vote...
-                </Button>
-              ) : !isAuthenticated ? (
-                <Button
-                  onClick={keLogin}
-                  className="bg-primary hover:opacity-90 text-white text-xs h-10 px-5 rounded-lg cursor-pointer"
-                >
-                  <LogIn className="h-4 w-4 mr-1.5" /> Vote
-                </Button>
-              ) : sudahVote ? (
-                <Button
-                  disabled
-                  className="bg-primary-light text-primary border border-primary-border text-xs h-10 px-5 rounded-lg cursor-not-allowed"
-                >
-                  <CheckCircle2 className="h-4 w-4 mr-1.5" /> Sudah Vote
-                </Button>
-              ) : (
-                <Button
-                  onClick={() => setKonfirmasiOpen(true)}
-                  className="bg-primary hover:opacity-90 text-white text-xs h-10 px-5 rounded-lg cursor-pointer"
-                >
-                  <ThumbsUp className="h-4 w-4 mr-1.5" /> Vote Sekarang
-                </Button>
-              )}
-
-              <span className="text-[11px] text-slate-400">
-                {klaster.jumlah_vote_terhitung} dukungan terhitung
-              </span>
-            </div>
-          </div>
-
-          {/* Feedback vote */}
-          {voteFeedback && (
-            <div
-              role="alert"
-              className={`rounded-xl border px-4 py-3 text-xs font-semibold flex items-start justify-between gap-3 ${
-                voteFeedback.tipe === "gagal"
-                  ? "border-rose-300 bg-rose-50 text-rose-900"
-                  : voteFeedback.tipe === "info"
-                    ? "border-warning-border bg-warning-light text-warning-text"
-                    : "border-emerald-300 bg-emerald-50 text-emerald-900"
-              }`}
-            >
-              <span className="flex items-start gap-2">
-                {voteFeedback.tipe === "gagal" ? (
-                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                ) : voteFeedback.tipe === "info" ? (
-                  <Clock3 className="h-4 w-4 shrink-0 mt-0.5" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-                )}
-                <span>{voteFeedback.pesan}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setVoteFeedback(null)}
-                className="text-current hover:opacity-70 text-xs font-bold underline cursor-pointer shrink-0"
-              >
-                Tutup
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* ── Laporan Anggota ── */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight">Laporan Anggota Klaster</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Laporan warga terverifikasi yang digabungkan menjadi klaster ini.
+            {/* Card: Bobot Penilaian (D-07) */}
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-1.5">
+              <h3 className="text-sm font-bold text-slate-900">Bobot Penilaian (D-07)</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Prioritas = 0.7 × Keparahan Laporan + 0.3 × Dapodik + Vote.
               </p>
             </div>
-            <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 shrink-0">
-              {laporanAnggota.length} laporan
-            </span>
           </div>
-
-          {laporanAnggota.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center space-y-1.5">
-              <Inbox className="h-6 w-6 text-slate-400 mx-auto" />
-              <p className="text-sm font-bold text-slate-700">Detail laporan belum tersedia</p>
-              <p className="text-[11px] text-slate-500">
-                Rincian laporan anggota untuk klaster ini belum dimuat.
-              </p>
-            </div>
-          ) : (
-            <ul className="space-y-3">
-              {laporanAnggota.map((lap) => (
-                <li key={lap.laporan_id} className="rounded-xl border border-slate-200/80 bg-slate-50/50 px-4 py-3.5 space-y-1.5">
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <span className="font-mono text-xs font-bold text-slate-700">{lap.laporan_id.slice(0, 8)}</span>
-                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                      <CalendarDays className="h-3.5 w-3.5 text-slate-400" /> {formatTanggal(lap.created_at)}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{lap.deskripsi}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* ── CTA Laporkan Isu ── */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div>
-            <h3 className="font-bold text-slate-900 text-sm">Punya ketidaksesuaian terkait isu ini?</h3>
-            <p className="text-xs text-slate-500 leading-relaxed mt-1">
-              Laporkan fakta lapangan Anda — laporan valid akan dikelompokkan ke klaster yang sama dan memperkuat
-              skor prioritasnya.
-            </p>
-          </div>
-          <Link to={`/sekolah/${klaster.sekolah_npsn}`} className="shrink-0">
-            <Button className="bg-[#0B3052] hover:bg-[#07213A] text-white font-semibold text-xs h-9 px-4 rounded-lg cursor-pointer">
-              Laporkan Isu di Sekolah Ini
-            </Button>
-          </Link>
         </div>
       </div>
 
