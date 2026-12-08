@@ -65,7 +65,7 @@ export default function PublicLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
 
-  // Deteksi scroll untuk efek animasi sticky navba
+  // Deteksi scroll untuk efek animasi sticky navbar
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 15)
@@ -111,7 +111,7 @@ export default function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white w-full max-w-full overflow-x-clip">
       {/* ── Header ── */}
-      <heade
+      <header
         className={`sticky top-0 z-40 border-b transition-all duration-300 ease-out ${isScrolled
           ? "border-slate-200/90 bg-white/90 backdrop-blur-md shadow-md shadow-slate-950/5 py-0"
           : "border-slate-100 bg-white/95 backdrop-blur-md py-0.5 sm:py-1"
