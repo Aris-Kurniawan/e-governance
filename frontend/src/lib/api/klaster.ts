@@ -83,11 +83,16 @@ export function updateStatusKlaster(
   });
 }
 
-/** `POST /ai/cluster` — `admin`, `verifikator_dinas`. Pipeline lambat. */
+/** `POST /ai/cluster` — `admin`, `verifikator_dinas`. Pipeline lambat (timeout 120s). */
 export function triggerClustering(forceReprocess = false) {
-  return postData<{ klaster_created: number; message: string }>("/ai/cluster", undefined, {
-    force_reprocess: forceReprocess ? true : undefined,
-  });
+  return postData<{ klaster_created: number; message: string }>(
+    "/ai/cluster",
+    undefined,
+    {
+      force_reprocess: forceReprocess ? true : undefined,
+    },
+    { timeoutMs: 120_000 },
+  );
 }
 
 /** `GET /ai/status` — `admin`, `verifikator_dinas`. */

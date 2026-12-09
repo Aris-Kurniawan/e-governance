@@ -12,7 +12,7 @@ from app.models.logs import AuditLog
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
-require_admin_kepala = RoleChecker(["admin", "kepala_dinas"])
+require_admin_kepala = RoleChecker(["admin", "kepala_dinas", "verifikator_dinas"])
 
 
 @router.get("/log")
@@ -25,7 +25,7 @@ async def get_audit_log(
     """
     F3.21 — Audit Log (GET /audit/log).
     
-    Akses: admin, kepala_dinas
+    Akses: admin, kepala_dinas, verifikator_dinas
     Paginated audit trail.
     """
     total = db.scalar(select(func.count()).select_from(AuditLog)) or 0

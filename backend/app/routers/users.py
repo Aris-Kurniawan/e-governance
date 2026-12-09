@@ -15,7 +15,7 @@ from app.models.user import ROLE_ENUM, STATUS_VERIFIKASI_ENUM, User
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-require_admin = RoleChecker(["admin"])
+require_admin = RoleChecker(["admin", "verifikator_dinas"])
 
 
 @router.get("")

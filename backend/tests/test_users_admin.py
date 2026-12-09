@@ -50,8 +50,8 @@ class TestUsersList:
             assert "nik_encrypted" not in row
             assert "password_hash" not in row
 
-    def test_verifikator_dan_kepala_dan_warga_403(self, test_client, db_session):
-        for role in ("verifikator_dinas", "kepala_dinas", "warga_terverifikasi", "warga_umum"):
+    def test_kepala_dan_warga_403(self, test_client, db_session):
+        for role in ("kepala_dinas", "warga_terverifikasi", "warga_umum"):
             u = make_user(db_session, role=role)
             token = login(test_client, u.email)
             r = test_client.get("/users", headers=auth(token))
@@ -112,7 +112,11 @@ class TestUsersStatistik:
         assert data["per_role"]["warga_umum"] >= 1
         assert "menunggu_verifikasi" in data
 
-    def test_verifikator_403(self, test_client, db_session):
+    def test_verifikator_200_dan_kepala_403(self, test_client, db_session):
         verif = make_user(db_session, role="verifikator_dinas")
-        token = login(test_client, verif.email)
-        assert test_client.get("/users/statistik", headers=auth(token)).status_code == 403
+        token_v = login(test_client, verif.email)
+        assert test_client.get("/users/statistik", headers=auth(token_v)).status_code == 200
+
+        kepala = make_user(db_session, role="kepala_dinas")
+        token_k = login(test_client, kepala.email)
+        assert test_client.get("/users/statistik", headers=auth(token_k)).status_code == 403

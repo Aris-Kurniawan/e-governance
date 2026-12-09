@@ -129,8 +129,9 @@ export default function SistemAdmin() {
       const res = await triggerClustering(reprocess)
       setPesan(res.message || `${res.klaster_created} klaster dibuat.`)
       pipeline.refetch()
-    } catch {
-      setPesan("Gagal menjalankan pipeline. Cek log backend.")
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? err.message : "Cek log backend."
+      setPesan(`Gagal menjalankan pipeline: ${detail}`)
     } finally {
       setBusy(false)
     }
@@ -249,29 +250,27 @@ export default function SistemAdmin() {
 
       {/* ── Manajemen Akun & Log Audit PDP (UU No. 27/2022) ── */}
       <BentoCard
-        title="Manajemen Akun & Log Audit PDP (UU No. 27/2022)"
+        title="Manajemen Akun & Log Audit PDP"
         subtitle="NIK terenkripsi dan tidak pernah ditampilkan di antarmuka (keputusan arsitektur D-29)"
         right={
           <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-[#1D2024] border border-slate-200 dark:border-[#272B31] p-1">
             <button
               type="button"
               onClick={() => setActiveTab("akun")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "akun"
-                  ? "bg-[#0B3052] dark:bg-[#2264E6] text-white"
-                  : "text-slate-600 dark:text-[#8A909B] hover:text-slate-900 dark:hover:text-[#F3F4F6]"
-              }`}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${activeTab === "akun"
+                ? "bg-[#0B3052] dark:bg-[#2264E6] text-white"
+                : "text-slate-600 dark:text-[#8A909B] hover:text-slate-900 dark:hover:text-[#F3F4F6]"
+                }`}
             >
               Manajemen Akun ({s ? s.total : rows.length})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("audit")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "audit"
-                  ? "bg-[#0B3052] dark:bg-[#2264E6] text-white"
-                  : "text-slate-600 dark:text-[#8A909B] hover:text-slate-900 dark:hover:text-[#F3F4F6]"
-              }`}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${activeTab === "audit"
+                ? "bg-[#0B3052] dark:bg-[#2264E6] text-white"
+                : "text-slate-600 dark:text-[#8A909B] hover:text-slate-900 dark:hover:text-[#F3F4F6]"
+                }`}
             >
               Log Audit PDP
             </button>
@@ -353,16 +352,16 @@ export default function SistemAdmin() {
 
             {(list.state.status === "empty" ||
               (list.state.status === "success" && rows.length === 0)) && (
-              <div className="py-14 text-center space-y-2">
-                <Users className="h-6 w-6 text-slate-300 dark:text-[#8A909B] mx-auto" />
-                <p className="text-sm font-semibold text-slate-600 dark:text-[#B4B9C2]">
-                  Tidak ada akun yang cocok
-                </p>
-                <p className="text-xs text-slate-400 dark:text-[#8A909B]">
-                  Ubah kata kunci atau filter role.
-                </p>
-              </div>
-            )}
+                <div className="py-14 text-center space-y-2">
+                  <Users className="h-6 w-6 text-slate-300 dark:text-[#8A909B] mx-auto" />
+                  <p className="text-sm font-semibold text-slate-600 dark:text-[#B4B9C2]">
+                    Tidak ada akun yang cocok
+                  </p>
+                  <p className="text-xs text-slate-400 dark:text-[#8A909B]">
+                    Ubah kata kunci atau filter role.
+                  </p>
+                </div>
+              )}
 
             {rows.length > 0 && (
               <div className="space-y-2.5 overflow-x-auto">
@@ -398,10 +397,9 @@ export default function SistemAdmin() {
                     </div>
                     <div className="col-span-2 flex justify-end">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${
-                          STATUS_BADGE[r.status_verifikasi] ??
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${STATUS_BADGE[r.status_verifikasi] ??
                           "bg-slate-50 text-slate-600 border-slate-200 dark:bg-[#1D2024] dark:text-[#B4B9C2] dark:border-[#272B31]"
-                        }`}
+                          }`}
                       >
                         {STATUS_LABEL[r.status_verifikasi] ?? r.status_verifikasi}
                       </span>
