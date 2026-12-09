@@ -414,7 +414,7 @@ export default function DashboardWilayah() {
           <div data-coachmark="wilayah-kpi" className="lg:col-span-5 grid grid-cols-2 gap-3.5 sm:gap-4">
             {/* KPI 1 — Hero Navy Card */}
             <ScrollReveal direction="up" delay={40} duration={500} className="h-full">
-              <div className="h-full rounded-[20px] bg-[#0B3052] p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+              <div className="h-full rounded-[20px] bg-[#0B3052] hover:bg-[#07213A] transition-colors p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="h-9 w-9 rounded-xl bg-white text-[#0B3052] flex items-center justify-center shrink-0">
                     <Building2 className="h-4 w-4" />
@@ -438,7 +438,7 @@ export default function DashboardWilayah() {
 
             {/* KPI 2 — Sekolah Berklaster */}
             <ScrollReveal direction="up" delay={90} duration={500} className="h-full">
-              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white hover:bg-slate-50/90 hover:border-slate-300/80 transition-colors p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                     <School className="h-4 w-4" />
@@ -462,7 +462,7 @@ export default function DashboardWilayah() {
 
             {/* KPI 3 — Total Klaster Isu */}
             <ScrollReveal direction="up" delay={140} duration={500} className="h-full">
-              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white hover:bg-slate-50/90 hover:border-slate-300/80 transition-colors p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                     <Layers className="h-4 w-4" />
@@ -486,7 +486,7 @@ export default function DashboardWilayah() {
 
             {/* KPI 4 — Isu Kritis (>=70) */}
             <ScrollReveal direction="up" delay={190} duration={500} className="h-full">
-              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+              <div className="h-full rounded-[20px] border border-slate-200/80 bg-white hover:bg-slate-50/90 hover:border-slate-300/80 transition-colors p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                     <Flame className="h-4 w-4 text-blue-600" />

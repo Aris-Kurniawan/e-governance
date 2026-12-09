@@ -12,17 +12,12 @@ import {
   X,
   AlertTriangle,
   CheckCircle2,
-  Clock,
   Sparkles,
   ArrowRight,
   CheckCheck,
   School,
   Ticket,
   BadgeCheck,
-  CloudUpload,
-  CheckSquare,
-  LayoutGrid,
-  Settings,
   Menu
 } from "@/components/ui/iconify-icons"
 import {
@@ -34,7 +29,7 @@ import {
 } from "@/components/ui/dialog"
 import { useFetch } from "@/hooks/useFetch"
 import { useDinasTheme } from "@/hooks/useDinasTheme"
-import { Moon, Sun } from "lucide-react"
+import { CheckSquare, Clock, CloudUpload, LayoutGrid, Moon, Settings, Sun } from "lucide-react"
 import { listKlaster } from "@/lib/api/klaster"
 import { listSekolah } from "@/lib/api/sekolah"
 import type { KlasterListItem, SekolahList } from "@/lib/api/types"

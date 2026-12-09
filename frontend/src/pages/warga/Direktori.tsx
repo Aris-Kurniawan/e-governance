@@ -267,7 +267,7 @@ export default function Direktori() {
                   className="h-full"
                 >
                   <div
-                    className="h-full rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs flex flex-col justify-between space-y-4 hover:shadow-md hover:border-blue-200/80 transition-all"
+                    className="h-full rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs flex flex-col justify-between space-y-4 hover:bg-slate-50/90 hover:shadow-md hover:border-blue-200/80 transition-all"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
