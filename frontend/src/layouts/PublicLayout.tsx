@@ -176,14 +176,14 @@ export default function PublicLayout() {
                       : "bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
                       }`}
                   >
-                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-[#0B3052] text-xs font-bold text-white shadow-xs shrink-0">
+                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-[#0B3052] text-xs font-bold uppercase text-white shadow-xs shrink-0">
                       {user?.nama?.charAt(0) || "U"}
                     </div>
                     <div className="leading-tight text-left min-w-0 hidden sm:block">
-                      <span className="text-xs font-bold text-slate-900 block truncate max-w-[130px] sm:max-w-[150px] md:max-w-[170px] lg:max-w-[190px] xl:max-w-[220px]">
+                      <span className="text-xs font-semibold text-slate-900 block truncate max-w-[130px] sm:max-w-[150px] md:max-w-[170px] lg:max-w-[190px] xl:max-w-[220px]">
                         {user?.nama}
                       </span>
-                      <span className="text-[10px] text-blue-700 font-semibold block truncate">
+                      <span className="text-[11px] text-blue-700 font-medium block truncate">
                         {roleLabel ?? "Warga Terdaftar"}
                       </span>
                     </div>
@@ -311,10 +311,10 @@ export default function PublicLayout() {
               </>
             ) : (
               <div className="hidden sm:flex items-center gap-2.5" data-coachmark="user-menu">
-                <Button asChild variant="ghost" size="sm" className="text-slate-700 hover:text-slate-900 text-xs font-semibold cursor-pointer">
+                <Button asChild variant="ghost" size="sm" className="text-slate-700 hover:text-slate-900 text-xs xl:text-sm font-semibold cursor-pointer">
                   <Link to="/login">Masuk</Link>
                 </Button>
-                <Button asChild size="sm" className="bg-[#0B3052] hover:bg-[#07213A] text-white text-xs font-semibold rounded-lg px-3.5 shadow-xs cursor-pointer">
+                <Button asChild size="sm" className="bg-[#0B3052] hover:bg-[#07213A] text-white text-xs xl:text-sm font-semibold rounded-lg px-3.5 shadow-xs cursor-pointer">
                   <Link to="/registrasi">Daftar Akun</Link>
                 </Button>
               </div>

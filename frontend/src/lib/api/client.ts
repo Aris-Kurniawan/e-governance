@@ -42,7 +42,7 @@ const REFRESH_TOKEN_KEY = "simakis_refresh_token";
 // penutupan browser jika user memilih "Ingat sesi".
 
 function readToken(key: string): string | null {
-  return localStorage.getItem(key) ?? sessionStorage.getItem(key);
+  return sessionStorage.getItem(key) ?? localStorage.getItem(key);
 }
 
 function removeTokens(): void {
@@ -61,9 +61,12 @@ export const tokenStore = {
   },
   set(access: string, refresh: string | null, remember = false): void {
     removeTokens();
-    const store = remember ? localStorage : sessionStorage;
-    store.setItem(ACCESS_TOKEN_KEY, access);
-    if (refresh) store.setItem(REFRESH_TOKEN_KEY, refresh);
+    sessionStorage.setItem(ACCESS_TOKEN_KEY, access);
+    if (refresh) sessionStorage.setItem(REFRESH_TOKEN_KEY, refresh);
+    if (remember) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, access);
+      if (refresh) localStorage.setItem(REFRESH_TOKEN_KEY, refresh);
+    }
   },
   clear(): void {
     removeTokens();
@@ -351,10 +354,16 @@ export async function postData<T>(
   path: string,
   json?: unknown,
   query?: Record<string, QueryValue>,
-  options?: { anonymous?: boolean },
+  options?: { anonymous?: boolean; timeoutMs?: number },
 ): Promise<T> {
   return unwrap<T>(
-    await request<unknown>(path, { method: "POST", json, query, anonymous: options?.anonymous }),
+    await request<unknown>(path, {
+      method: "POST",
+      json,
+      query,
+      anonymous: options?.anonymous,
+      timeoutMs: options?.timeoutMs,
+    }),
   );
 }
 

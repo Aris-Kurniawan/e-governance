@@ -52,16 +52,14 @@ export default function WargaLayout() {
     <div className="flex min-h-screen flex-col bg-background w-full max-w-full overflow-x-hidden">
       {/* ── Header ── */}
       <header
-        className={`sticky top-0 z-40 border-b transition-all duration-300 ease-out ${
-          isScrolled
-            ? "border-slate-200/90 bg-white/90 backdrop-blur-md shadow-md shadow-slate-950/5 py-0"
-            : "border-border bg-white/95 backdrop-blur-md py-0.5 sm:py-1"
-        }`}
+        className={`sticky top-0 z-40 border-b transition-all duration-300 ease-out ${isScrolled
+          ? "border-slate-200/90 bg-white/90 backdrop-blur-md shadow-md shadow-slate-950/5 py-0"
+          : "border-border bg-white/95 backdrop-blur-md py-0.5 sm:py-1"
+          }`}
       >
         <div
-          className={`mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 transition-all duration-300 ${
-            isScrolled ? "h-14 sm:h-16" : "h-16 sm:h-20"
-          }`}
+          className={`mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 transition-all duration-300 ${isScrolled ? "h-14 sm:h-16" : "h-16 sm:h-20"
+            }`}
         >
           <div className="flex items-center gap-6 lg:gap-8">
             <Link to="/" className="flex items-center gap-2.5 sm:gap-3">
@@ -108,8 +106,8 @@ export default function WargaLayout() {
             )}
 
             <div className="hidden md:flex flex-col items-end leading-tight px-1">
-              <span className="text-xs font-bold text-slate-800 truncate max-w-[140px]">{user?.nama || "Warga"}</span>
-              <span className="text-[10px] text-blue-700 font-semibold">{roleLabel || "Warga Terdaftar"}</span>
+              <span className="text-xs font-semibold text-slate-800 truncate max-w-[140px]">{user?.nama || "Warga"}</span>
+              <span className="text-[11px] text-blue-700 font-medium">{roleLabel || "Warga Terdaftar"}</span>
             </div>
 
             <Button
@@ -135,142 +133,142 @@ export default function WargaLayout() {
 
       </header>
 
-        {/* ── Mobile Navigation Drawer — Sidebar Slide-in Kiri ── */}
-        {isMobileMenuOpen && (
+      {/* ── Mobile Navigation Drawer — Sidebar Slide-in Kiri ── */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-[9999] md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        >
+          {/* Overlay blur */}
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+
+          {/* Panel sidebar kiri */}
           <div
-            className="fixed inset-0 z-[9999] md:hidden"
-            onClick={() => setIsMobileMenuOpen(false)}
+            className="absolute left-0 top-0 h-full w-[85vw] max-w-sm bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300"
+            onClick={(e) => e.stopPropagation()}
           >
-            {/* Overlay blur */}
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-
-            {/* Panel sidebar kiri */}
-            <div
-              className="absolute left-0 top-0 h-full w-[85vw] max-w-sm bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header panel: logo + avatar + tombol X */}
-              <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 shrink-0">
-                <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMobileMenuOpen(false)}>
-                  <div className="h-8 w-8 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
-                    <img
-                      src="/logo-simakis-icon.png"
-                      alt="Logo SIMAKIS"
-                      className="h-full w-full object-contain rounded-full"
-                      onError={(e) => { e.currentTarget.src = "/logo-simakis.png" }}
-                    />
-                  </div>
-                  <div className="leading-tight">
-                    <span className="text-sm font-extrabold text-[#0B3052] tracking-tight">SIMAKIS</span>
-                    <span className="block text-[10px] font-medium text-slate-400">Kec. Lamongan</span>
-                  </div>
-                </Link>
-                <div className="flex items-center gap-2">
-                  {user && (
-                    <div className="h-7 w-7 rounded-lg bg-[#0B3052] text-white font-bold text-[11px] flex items-center justify-center shrink-0">
-                      {user.nama?.charAt(0) || "U"}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer"
-                    aria-label="Tutup menu"
-                  >
-                    <X className="h-4 w-4 text-slate-600" />
-                  </button>
+            {/* Header panel: logo + avatar + tombol X */}
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 shrink-0">
+              <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMobileMenuOpen(false)}>
+                <div className="h-8 w-8 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+                  <img
+                    src="/logo-simakis-icon.png"
+                    alt="Logo SIMAKIS"
+                    className="h-full w-full object-contain rounded-full"
+                    onError={(e) => { e.currentTarget.src = "/logo-simakis.png" }}
+                  />
                 </div>
-              </div>
-
-              {/* Kartu profil */}
-              <div className="mx-4 my-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="h-9 w-9 rounded-lg bg-[#0B3052] text-white font-bold text-xs flex items-center justify-center shrink-0">
-                    {user?.nama?.charAt(0) || "U"}
-                  </div>
-                  <div className="min-w-0">
-                    <span className="font-bold text-xs text-slate-900 block truncate">{user?.nama || "Warga"}</span>
-                    <span className="text-[10px] text-slate-500 block truncate">{user?.email}</span>
-                  </div>
+                <div className="leading-tight">
+                  <span className="text-sm font-extrabold text-[#0B3052] tracking-tight">SIMAKIS</span>
+                  <span className="block text-[10px] font-medium text-slate-400">Kec. Lamongan</span>
                 </div>
-                <span className="rounded-lg bg-blue-100 text-[#0B3052] text-[10px] font-bold px-2 py-0.5 shrink-0">
-                  {roleLabel ?? "Warga"}
-                </span>
-              </div>
-
-              {/* Daftar menu — scrollable */}
-              <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 block mb-2">
-                  Menu Portal Warga
-                </span>
-                <MobileNav
-                  to="/"
-                  label="Home / Beranda"
-                  icon={<Home className="h-4 w-4" />}
-                  active={location.pathname === "/"}
-                />
-                <MobileNav
-                  to="/laporan/wilayah"
-                  label="Dashboard Wilayah"
-                  icon={<BarChart2 className="h-4 w-4" />}
-                  active={location.pathname === "/laporan/wilayah"}
-                />
-                <MobileNav
-                  to="/klaster"
-                  label="Klaster Isu Sarpras"
-                  icon={<FolderOpen className="h-4 w-4" />}
-                  active={location.pathname.startsWith("/klaster")}
-                />
-                <MobileNav
-                  to="/sekolah"
-                  label="Direktori Sekolah"
-                  icon={<School className="h-4 w-4" />}
-                  active={location.pathname.startsWith("/sekolah")}
-                />
-                <MobileNav
-                  to="/laporan/riwayat"
-                  label="Riwayat Laporan"
-                  icon={<FileText className="h-4 w-4" />}
-                  active={location.pathname.startsWith("/laporan/riwayat")}
-                />
-                <MobileNav
-                  to="/tentang"
-                  label="Tentang Data"
-                  icon={<Info className="h-4 w-4" />}
-                  active={location.pathname === "/tentang"}
-                />
-              </div>
-
-              {/* Tombol aksi di bagian bawah */}
-              <div className="px-4 pb-6 pt-3 border-t border-slate-100 space-y-2 shrink-0">
-                <Button
-                  asChild
-                  className="w-full bg-[#0B3052] hover:bg-[#07213A] text-white font-semibold text-xs h-11 rounded-xl justify-center shadow-xs"
-                >
-                  <Link
-                    to="/laporan/baru"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-2"
-                  >
-                    <PlusCircle className="h-4 w-4" />
-                    <span>Buat Laporan Baru</span>
-                  </Link>
-                </Button>
+              </Link>
+              <div className="flex items-center gap-2">
+                {user && (
+                  <div className="h-7 w-7 rounded-lg bg-[#0B3052] text-white font-bold text-[11px] flex items-center justify-center shrink-0">
+                    {user.nama?.charAt(0) || "U"}
+                  </div>
+                )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false)
-                    logout()
-                  }}
-                  className="w-full h-11 rounded-xl text-xs font-bold text-rose-600 bg-rose-50/80 hover:bg-rose-100 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+                  aria-label="Tutup menu"
                 >
-                  <LogOut className="h-4 w-4" />
-                  <span>Keluar dari Akun</span>
+                  <X className="h-4 w-4 text-slate-600" />
                 </button>
               </div>
             </div>
+
+            {/* Kartu profil */}
+            <div className="mx-4 my-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-9 w-9 rounded-lg bg-[#0B3052] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  {user?.nama?.charAt(0) || "U"}
+                </div>
+                <div className="min-w-0">
+                  <span className="font-bold text-xs text-slate-900 block truncate">{user?.nama || "Warga"}</span>
+                  <span className="text-[10px] text-slate-500 block truncate">{user?.email}</span>
+                </div>
+              </div>
+              <span className="rounded-lg bg-blue-100 text-[#0B3052] text-[10px] font-bold px-2 py-0.5 shrink-0">
+                {roleLabel ?? "Warga"}
+              </span>
+            </div>
+
+            {/* Daftar menu — scrollable */}
+            <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 block mb-2">
+                Menu Portal Warga
+              </span>
+              <MobileNav
+                to="/"
+                label="Home / Beranda"
+                icon={<Home className="h-4 w-4" />}
+                active={location.pathname === "/"}
+              />
+              <MobileNav
+                to="/laporan/wilayah"
+                label="Dashboard Wilayah"
+                icon={<BarChart2 className="h-4 w-4" />}
+                active={location.pathname === "/laporan/wilayah"}
+              />
+              <MobileNav
+                to="/klaster"
+                label="Klaster Isu Sarpras"
+                icon={<FolderOpen className="h-4 w-4" />}
+                active={location.pathname.startsWith("/klaster")}
+              />
+              <MobileNav
+                to="/sekolah"
+                label="Direktori Sekolah"
+                icon={<School className="h-4 w-4" />}
+                active={location.pathname.startsWith("/sekolah")}
+              />
+              <MobileNav
+                to="/laporan/riwayat"
+                label="Riwayat Laporan"
+                icon={<FileText className="h-4 w-4" />}
+                active={location.pathname.startsWith("/laporan/riwayat")}
+              />
+              <MobileNav
+                to="/tentang"
+                label="Tentang Data"
+                icon={<Info className="h-4 w-4" />}
+                active={location.pathname === "/tentang"}
+              />
+            </div>
+
+            {/* Tombol aksi di bagian bawah */}
+            <div className="px-4 pb-6 pt-3 border-t border-slate-100 space-y-2 shrink-0">
+              <Button
+                asChild
+                className="w-full bg-[#0B3052] hover:bg-[#07213A] text-white font-semibold text-xs h-11 rounded-xl justify-center shadow-xs"
+              >
+                <Link
+                  to="/laporan/baru"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center gap-2"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  <span>Buat Laporan Baru</span>
+                </Link>
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false)
+                  logout()
+                }}
+                className="w-full h-11 rounded-xl text-xs font-bold text-rose-600 bg-rose-50/80 hover:bg-rose-100 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Keluar dari Akun</span>
+              </button>
+            </div>
           </div>
-        )}
+        </div>
+      )}
 
 
       {/* ── Main ── */}
@@ -290,11 +288,10 @@ function Nav({ to, label, active }: { to: string; label: string; active: boolean
   return (
     <Link
       to={to}
-      className={`nav-link-animated rounded-md px-3 py-1.5 text-xs lg:text-sm font-medium transition-all duration-200 ${
-        active
-          ? "bg-primary text-white shadow-xs font-semibold scale-100"
-          : "text-ink-secondary hover:bg-surface-alt hover:text-ink hover:scale-[1.03]"
-      }`}
+      className={`nav-link-animated rounded-md px-3 py-1.5 text-xs lg:text-sm font-medium transition-all duration-200 ${active
+        ? "bg-primary text-white shadow-xs font-semibold scale-100"
+        : "text-ink-secondary hover:bg-surface-alt hover:text-ink hover:scale-[1.03]"
+        }`}
     >
       {label}
     </Link>
@@ -315,11 +312,10 @@ function MobileNav({
   return (
     <Link
       to={to}
-      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
-        active
-          ? "bg-[#0B3052] text-white"
-          : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-      }`}
+      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${active
+        ? "bg-[#0B3052] text-white"
+        : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+        }`}
     >
       <span className={active ? "text-white" : "text-slate-400"}>{icon}</span>
       <span>{label}</span>
